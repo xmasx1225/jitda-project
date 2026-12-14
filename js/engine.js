@@ -279,7 +279,7 @@ export function selectChoice(state, choiceId) {
     focus: choice.effect?.students ? Object.keys(choice.effect.students)[0] : scene.cast?.[0],
     mood: Object.values(choice.effect?.students || {}).some((patch) => patch.relationship > 0) ? "warm" : "thoughtful",
     text: choice.result,
-    thought: choice.perspective || "선택의 결과는 교실의 다음 장면에 이어집니다.",
+    thought: choice.perspective || "잠시 뒤, 교실의 다음 순간을 마주합니다.",
   };
   recordHistory(state, { sceneId: scene.id, scene: scene.title || scene.period, type: "choice", speaker: "교사", choice: choice.label, result: choice.result, nextId, cost, students: Object.keys(choice.effect?.students || {}) });
   state.phase = "reaction";
