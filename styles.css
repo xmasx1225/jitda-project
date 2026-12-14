@@ -136,6 +136,19 @@ button:disabled { cursor: default; }
 .character svg { width: 100%; height: 100%; overflow: visible; shape-rendering: crispEdges; }
 .character.speaking { transform: translateY(-6px) scale(1.04); filter: drop-shadow(4px 8px 0 #26352b6b) brightness(1.08); }
 .character.hidden-char { opacity: 0; transform: translateY(12px); }
+.character.reacting { animation: character-react .48s steps(2, end) both; }
+.hidden-tag { opacity: 0; }
+.hotspot { position: absolute; z-index: 120; border: 1px solid transparent; background: transparent; color: #fff2d3; text-shadow: 1px 2px #26352b; padding: 0; }
+.hotspot span { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translate(-50%, 3px); min-width: max-content; padding: 4px 7px; background: #26372ee8; border: 1px solid #dbc787; color: #fff0cc; font-size: 9px; opacity: 0; pointer-events: none; transition: opacity .12s, transform .12s; }
+.hotspot:hover, .hotspot:focus-visible { border-color: #f0d384; background: #e8c46b18; }
+.hotspot:hover span, .hotspot:focus-visible span { opacity: 1; transform: translate(-50%, 0); }
+.student-hotspot { bottom: 9%; height: 55%; width: 11%; transform: translateX(-50%); }
+.room-hotspot { border-style: dashed; border-color: #f5df9c40; background: #f5df9c09; }
+.hot-desk { left: 38%; bottom: 5%; width: 25%; height: 19%; }
+.hot-board { top: 14%; left: 31%; width: 38%; height: 25%; }
+.hot-teacherdesk { left: 3%; bottom: 8%; width: 15%; height: 19%; }
+.hot-door { right: 1%; top: 14%; width: 13%; height: 54%; }
+.hotspot.has-action::after { content: ""; position: absolute; right: 5px; top: 5px; width: 8px; height: 8px; background: #eacb76; border: 1px solid #6a5733; box-shadow: 0 0 0 2px #f7e9be66; }
 .teacher-sprite { --coat: #596d56; width: clamp(114px, 14vw, 176px); height: clamp(175px, 28vw, 300px); }
 .speaker-tag { position: absolute; top: -17px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #f4e8c9; border: 2px solid #5c5039; box-shadow: 2px 2px #312d25; color: #34382d; font-size: 10px; font-weight: 700; padding: 4px 8px; }
 .thought-mark { position: absolute; top: -19px; right: 8px; color: #fff1ba; font: 700 22px Georgia, serif; text-shadow: 1px 2px #344334; }
@@ -154,6 +167,14 @@ button:disabled { cursor: default; }
 .choice-key { position: absolute; top: 50%; left: 11px; transform: translateY(-50%); font: 12px Georgia, serif; color: #937a4d; }
 .choice-button:disabled { opacity: .55; }
 .reaction-controls { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+.free-dialogue { grid-template-rows: auto auto auto auto; }
+.free-dialogue .dialogue-body { padding: 7px 0 4px; }
+.free-dialogue .dialogue-text { min-height: 0; font-size: 13px; }
+.free-dialogue .inner-thought { margin-top: 3px; }
+.explore-hint, .interaction-empty { grid-column: 1 / -1; color: #827964; font-size: 10px; padding: 6px 2px; }
+.interaction-options { margin-top: 2px; }
+.interaction-options .choice-button { min-height: 38px; font-size: 10px; }
+.interaction-options .choice-key { font-size: 9px; }
 .reaction-note { color: #8a806a; font-size: 9px; }
 .continue-button { min-height: 38px; border: 2px solid #52694e; background: #5d7858; color: #fff4d6; padding: 0 17px; font: 700 12px "Gowun Batang", serif; box-shadow: 2px 2px #a4916b; }
 .continue-button:hover { background: #496347; }
@@ -179,6 +200,18 @@ button:disabled { cursor: default; }
 .journal-section h2 { font: 700 16px "Gowun Batang", serif; margin: 0 0 9px; display: flex; gap: 8px; align-items: center; }
 .journal-section h2::before { content: ""; width: 7px; height: 7px; background: #84936d; transform: rotate(45deg); }
 .journal-section p { margin: 0; color: #66665a; font-size: 11px; line-height: 1.9; }
+.journal-students { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.journal-student { padding: 9px 10px; border-left: 2px solid #889571; background: #eee8d8; }
+.journal-student b { display: block; font: 700 12px "Gowun Batang", serif; }
+.journal-student span { display: block; color: #758064; font-size: 9px; margin: 3px 0; }
+.journal-student p { font-size: 9px; line-height: 1.65; }
+.journal-list { margin: 0; padding-left: 17px; color: #66665a; font-size: 10px; line-height: 1.9; }
+.promise-status { color: #95845f; font-size: 9px; padding-left: 4px; }
+.promise-status.kept { color: #57744f; }.promise-status.rescheduled { color: #a47c44; }
+.journal-entry-time { display: inline-block; color: #9a8052; font-size: 9px; margin-right: 6px; }
+.journal-cost { float: right; color: #9b8963; font-size: 9px; }
+.reflection-note { display: block; width: 100%; min-height: 112px; resize: vertical; border: 1px solid #c6b99a; background: #faf6ea; padding: 10px; color: #3c4438; font: 12px/1.8 "Gowun Batang", serif; }
+.reflection-note:focus { outline: 2px solid #78916b; outline-offset: 1px; }
 .journal-timeline { border-left: 1px solid #c4b89b; margin-left: 4px; padding-left: 18px; display: grid; gap: 11px; }
 .journal-entry { position: relative; }
 .journal-entry::before { content: ""; position: absolute; width: 7px; height: 7px; background: #71835e; left: -22px; top: 5px; border: 2px solid #f5eedc; box-shadow: 0 0 0 1px #71835e; border-radius: 50%; }
@@ -194,6 +227,7 @@ button:disabled { cursor: default; }
 @keyframes slow-arrive { from { transform: scale(1.07); filter: brightness(.7); } to { transform: scale(1.02); filter: brightness(1); } }
 @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes scene-enter { from { opacity: .25; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes character-react { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-11px) scale(1.05); } 100% { transform: translateY(-5px) scale(1.03); } }
 .scene-enter { animation: scene-enter .42s ease both; }
 @media (min-width: 1500px) { .scene-window { max-height: 59svh; }.dialogue-shell { min-height: 230px; } }
 @media (max-width: 900px) {
@@ -225,7 +259,7 @@ button:disabled { cursor: default; }
   .dialogue-speaker { font-size: 12px; }.speaker-kind { font-size: 8px; }.dialogue-body { padding: 7px 0; }.dialogue-text { font-size: 13px; line-height: 1.7; min-height: 0; }
   .inner-thought { font-size: 9px; }.choice-list { grid-template-columns: 1fr; gap: 5px; margin-top: 3px; }.choice-button { min-height: 38px; padding: 7px 9px 7px 30px; font-size: 10px; }.choice-key { left: 9px; }
   .reaction-controls { margin-top: 4px; }.continue-button { min-height: 35px; }.game-foot { margin-top: 8px; font-size: 8px; }
-  .journal-screen { padding: 14px 10px 30px; }.journal { padding: 26px 21px 24px 34px; box-shadow: 4px 5px #b9aa8d; }.journal::before { left: 20px; }.journal-actions { flex-direction: column; }.journal-actions button { width: 100%; }
+  .journal-screen { padding: 14px 10px 30px; }.journal { padding: 26px 21px 24px 34px; box-shadow: 4px 5px #b9aa8d; }.journal::before { left: 20px; }.journal-actions { flex-direction: column; }.journal-actions button { width: 100%; }.journal-students { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 @media print { body { background: #fff; }.journal-screen { min-height: 0; padding: 0; background: #fff; }.journal { width: 100%; box-shadow: none; border: 0; }.journal-actions { display: none; } }
