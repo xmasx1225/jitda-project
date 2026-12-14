@@ -8,13 +8,16 @@ import {
   getCurrentTime,
   getScene,
   performInteraction,
+  replayAtScene,
+  SCENARIOS,
   selectChoice,
   validateStory,
+  validateAllScenarios,
 } from "../js/engine.js";
 import { STORY } from "../js/scenarios.js";
 
-function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null }) {
-  const state = beginGame("day");
+function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null, mode = "day", scenarioId = STORY.id }) {
+  const state = beginGame(mode, scenarioId);
   beforeStart?.(state);
   let interactionIndex = 0;
   for (let turn = 0; turn < 50 && !state.ended; turn += 1) {
@@ -25,14 +28,16 @@ function playPath({ choices = {}, interactions = [], strategy = null, beforeStar
       assert.equal(moved.ok, true, `could not continue from ${state.sceneId}`);
       continue;
     }
-    if (scene.freeExplore) {
-      const action = interactions[interactionIndex++];
-      if (action && getAvailableInteractions(state).some((candidate) => candidate.id === action)) {
+    if (scene.freeExplore || scene.investigation) {
+      while (interactionIndex < interactions.length) {
+        const action = interactions[interactionIndex];
+        if (!getAvailableInteractions(state).some((candidate) => candidate.id === action)) break;
+        interactionIndex += 1;
         const selected = performInteraction(state, action);
         assert.equal(selected.ok, true);
       }
       const next = continueStory(state);
-      assert.equal(next.ok, true, "free exploration should always continue");
+      assert.equal(next.ok, true, "exploration should always continue");
       continue;
     }
     const requested = choices[scene.id] || strategy?.(scene, turn);
@@ -48,6 +53,8 @@ function playPath({ choices = {}, interactions = [], strategy = null, beforeStar
 test("story graph references valid scenes and every scene is reachable and endable", () => {
   assert.deepEqual(validateStory(), []);
   assert.ok(Object.keys(STORY.scenes).length >= 12);
+  assert.deepEqual(Object.values(validateAllScenarios()).flat(), []);
+  assert.equal(SCENARIOS.length, 4);
 });
 
 test("Sora path remembers her conversation and keeps the later promise", () => {
@@ -215,4 +222,155 @@ test("multiple deterministic choices and free-action orders always reach an endi
     assert.equal(state.sceneId, "journal");
     assert.equal(state.ended, true);
   }
+});
+
+test("all scenarios start cleanly and scenario state never leaks between modes", () => {
+  const starts = SCENARIOS.map((scenario) => beginGame(scenario.mode, scenario.id));
+  assert.equal(starts[0].sceneId, STORY.start);
+  assert.equal(starts[1].sceneId, "setup.open");
+  assert.equal(starts[2].sceneId, "case.open");
+  assert.equal(starts[3].sceneId, "ai.setup");
+  assert.notEqual(starts[1].runId, starts[2].runId);
+  assert.deepEqual(starts[2].caseEvidence, []);
+  assert.deepEqual(starts[1].setup, {});
+  assert.equal(starts[1].mode, "rehearsal");
+  assert.equal(starts[2].mode, "lab");
+});
+
+test("rehearsal lesson design changes the incidents and produces a plan reflection", () => {
+  const studentLed = playPath({
+    mode: "rehearsal", scenarioId: "group-project-rehearsal",
+    choices: {
+      "setup.open": "roles-student",
+      "activity.student-roles": "invite-voices",
+      "incident.uneven-talk": "pause-roles",
+      "incident.presentation-decoration": "content-check",
+      "presentation.open": "short-rounds",
+      "presentation.shared-credit": "name-contributions",
+      "wrap.up": "note-next-step",
+    },
+  });
+  assert.equal(studentLed.ended, true);
+  assert.equal(studentLed.flags.roleDesign, "student");
+  assert.ok(studentLed.history.some((event) => event.sceneId === "incident.uneven-talk"));
+  assert.ok(studentLed.history.some((event) => event.sceneId === "incident.presentation-decoration"));
+  assert.equal(studentLed.flags.endedWithClassNote, undefined);
+  assert.ok(studentLed.designLog.some((entry) => entry.value === "학생이 역할을 직접 나눔"));
+
+  const assigned = playPath({
+    mode: "rehearsal", scenarioId: "group-project-rehearsal",
+    choices: {
+      "setup.open": "roles-teacher",
+      "activity.assigned-roles": "swap-role",
+      "incident.materials-focus": "invite-yuchan",
+      "incident.fast-finish": "verify-sources",
+      "presentation.open": "teacher-sequence",
+      "wrap.up": "note-voice",
+    },
+  });
+  assert.equal(assigned.flags.roleDesign, "teacher");
+  assert.ok(assigned.history.some((event) => event.sceneId === "incident.materials-focus"));
+  assert.notDeepEqual(assigned.history.map((event) => event.sceneId), studentLed.history.map((event) => event.sceneId));
+});
+
+test("lab exploration distinguishes reports, witness limits, and safety escalation", () => {
+  const investigated = playPath({
+    mode: "lab", scenarioId: "recess-mixed-stories",
+    interactions: ["sora", "peer", "witness"],
+    choices: { "case.respond-known": "ask-sora-wish", "case.respond": "facilitated-talk", "case.followup": "record-unknowns", "case.journal": "finish-case" },
+  });
+  assert.equal(investigated.ended, true);
+  assert.ok(investigated.caseEvidence.some((item) => item.type === "student-report"));
+  assert.ok(investigated.caseEvidence.some((item) => item.type === "peer-report"));
+  assert.ok(investigated.caseEvidence.some((item) => item.type === "witness-fact"));
+  assert.ok(investigated.history.some((event) => event.sceneId === "case.respond-known"));
+
+  const safety = playPath({
+    mode: "lab", scenarioId: "recess-mixed-stories",
+    interactions: ["private-safety"],
+    choices: { "case.safety-response": "protect-and-connect", "case.followup": "record-unknowns", "case.journal": "finish-case" },
+  });
+  assert.equal(safety.flags.safetyProtocolUsed, true);
+  assert.ok(safety.history.some((event) => event.sceneId === "case.safety-response"));
+});
+
+test("AI lesson supports independent non-AI design, verification, and privacy-safe completion", () => {
+  const state = playPath({
+    mode: "rehearsal", scenarioId: "ai-in-classroom",
+    choices: {
+      "ai.setup": "ai-no-tool-alternative",
+      "ai.early": "device-support",
+      "ai.access": "extension-question",
+      "ai.privacy": "privacy-stop",
+      "ai.wrap": "reflect-ai-access",
+    },
+  });
+  assert.equal(state.ended, true);
+  assert.equal(state.flags.paperAlternative, true);
+  assert.equal(state.flags.privacyProtected, true);
+  assert.equal(state.flags.endedWithClassNote, undefined);
+  assert.ok(state.caseEvidence.some((item) => item.type === "confirmed-rule"));
+  assert.ok(state.history.some((event) => event.sceneId === "ai.privacy"));
+});
+
+test("decision lab can end with limited information and replay a recorded checkpoint", () => {
+  const state = playPath({
+    mode: "lab", scenarioId: "recess-mixed-stories",
+    choices: { "case.respond-limited": "temporary-support", "case.followup": "record-unknowns", "case.journal": "finish-case" },
+  });
+  assert.equal(state.ended, true);
+  assert.ok(state.history.some((event) => event.sceneId === "case.respond-limited"));
+  const reopened = replayAtScene(state, "case.open");
+  assert.equal(reopened.ok, true);
+  assert.equal(reopened.state.ended, false);
+  assert.equal(reopened.state.sceneId, "case.open");
+  assert.deepEqual(reopened.state.caseEvidence, []);
+});
+
+test("AI verification and authorship design lead to separate follow-up scenes", () => {
+  const verified = playPath({
+    mode: "rehearsal", scenarioId: "ai-in-classroom",
+    choices: {
+      "ai.setup": "ai-ideas-only",
+      "ai.early": "verify-before-use",
+      "ai.verify-source": "mark-uncertain",
+      "ai.access": "extension-question",
+      "ai.privacy": "privacy-stop",
+      "ai.wrap": "reflect-ai-evidence",
+    },
+  });
+  const authorship = playPath({
+    mode: "rehearsal", scenarioId: "ai-in-classroom",
+    choices: {
+      "ai.setup": "ai-draft-verify",
+      "ai.early": "student-authorship",
+      "ai.authorship": "rewrite-own-words",
+      "ai.access": "own-work",
+      "ai.privacy": "privacy-stop",
+      "ai.wrap": "reflect-ai-access",
+    },
+  });
+  assert.ok(verified.history.some((event) => event.sceneId === "ai.verify-source"));
+  assert.ok(authorship.history.some((event) => event.sceneId === "ai.authorship"));
+  assert.equal(verified.flags.uncertaintyMarked, true);
+  assert.equal(authorship.flags.ownWords, true);
+});
+
+test("rehearsal scenario choices reset to its own start on replay", () => {
+  const state = playPath({
+    mode: "rehearsal", scenarioId: "group-project-rehearsal",
+    choices: {
+      "setup.open": "roles-student",
+      "activity.student-roles": "offer-role-menu",
+      "incident.fast-finish": "verify-sources",
+      "presentation.open": "teacher-sequence",
+      "wrap.up": "note-voice",
+    },
+  });
+  assert.equal(state.ended, true);
+  const replay = replayAtScene(state, "setup.open");
+  assert.equal(replay.ok, true);
+  assert.equal(replay.state.scenarioId, "group-project-rehearsal");
+  assert.equal(replay.state.sceneId, "setup.open");
+  assert.deepEqual(replay.state.setup, {});
 });

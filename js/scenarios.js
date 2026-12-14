@@ -4,11 +4,19 @@ export const CHAPTERS = [
 
 export const STORY = {
   id: "day-one-classroom",
+  mode: "day",
+  expectedMinutes: 10,
+  description: "수업과 쉬는 시간, 학생과의 약속이 하루 동안 이어지는 종합 시뮬레이션",
   title: "계획대로 되지 않는 수업",
   start: "lesson.opening",
   safeEnding: "closing.class",
   startTime: 9 * 60 + 10,
   initialFreeMinutes: 10,
+  characters: ["sora", "minjae", "jiwoo", "harin", "doyun", "narae", "yuchan"],
+  schedule: ["오전 9:10 · 과학 수업", "오전 9:30 · 쉬는 시간", "오전 10:05 · 다음 활동", "오후 3:05 · 약속한 대화", "오후 3:20 · 하교"],
+  places: ["교실", "창가 모둠", "뒤쪽 모둠", "교실 앞 발표 자리", "복도", "하교 후 교실"],
+  reflection: ["오늘 먼저 만난 학생은 누구였나요?", "시간이 부족해 미뤄 둔 일은 무엇이었나요?", "다음 수업에서 바꾸고 싶은 선택은 무엇인가요?"],
+  replay: { checkpoints: ["lesson.opening", "break.open", "second.sora", "second.doyun"] },
   scenes: {
     "lesson.opening": {
       id: "lesson.opening", place: "교실", period: "1교시 · 과학", time: "오전 9:10", background: "classroom-main",

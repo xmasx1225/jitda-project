@@ -1,6 +1,6 @@
-import { CHAPTERS, STORY } from "./scenarios.js";
+import { STORY } from "./scenarios.js";
 import { STUDENTS } from "./students.js";
-import { getCurrentTime, getAvailableInteractions, getJournalData, getScene } from "./engine.js";
+import { getCurrentTime, getAvailableInteractions, getJournalData, getScene, SCENARIOS, getScenario } from "./engine.js";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -80,30 +80,32 @@ function teacherSvg() {
   return `<span class="teacher-art" role="img" aria-label="교사 캐릭터"></span>`;
 }
 
-export function renderTitle(app) {
+export function renderTitle(app, savedRuns = []) {
   app.innerHTML = `<section class="screen title-screen"><div class="title-backdrop"></div><div class="title-noise"></div><div class="title-layout">
     <div class="title-topline"><div class="title-mark"><span class="seal"><span>오늘</span></span><span>가상의 교실에서 만나는 하루</span></div><div class="title-top-actions"><button class="sound-toggle" data-action="settings">환경 설정</button><button class="sound-toggle" data-action="guide">게임 안내</button></div></div>
     <div class="title-content"><div class="title-copy"><p class="title-kicker">5학년 2반 · 오늘의 기록</p><h1 class="game-title">오늘도<span class="comma">,</span><br>교실</h1><div class="title-rule">당신의 선택이 교실의 하루를 바꿉니다</div><p class="title-slogan">아이들의 말에 귀 기울이는 하루</p></div>
-      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 지금 플레이할 수 있어요</span></span></button><button class="menu-choice menu-coming" disabled><span>수업 리허설<span class="menu-sub">준비 중</span></span></button><button class="menu-choice menu-coming" disabled><span>교실 의사결정 실험실<span class="menu-sub">준비 중</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button></nav>
+      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 종합 이야기</span></span></button><button class="menu-choice" data-mode="rehearsal"><span>수업 리허설<span class="menu-sub">한 차시 설계와 진행</span></span></button><button class="menu-choice" data-mode="lab"><span>교실 의사결정 실험실<span class="menu-sub">정보를 확인하고 대응하기</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button><button class="menu-choice menu-history" data-action="clearRuns"><span>저장한 플레이 기록 ${savedRuns.length}개<span class="menu-sub">이 기기에 저장 · 선택해 전체 기록 삭제</span></span></button></nav>
     </div><footer class="title-footer"><span class="fiction-note"><span class="pixel-moon">✦</span>등장인물과 이야기는 모두 가상입니다. 선택은 교사의 능력을 평가하거나 실제 학생의 행동을 예측하지 않습니다.</span><span>새로운 하루를 시작할 준비가 되었나요?</span></footer></div></section>`;
 }
 
-export function renderSelection(app, mode) {
+export function renderSelection(app, mode, requestedId = null, savedRuns = []) {
   const modeName = mode === "day" ? "교사의 하루" : mode === "lab" ? "교실 의사결정 실험실" : "수업 리허설";
-  const active = mode === "day";
-  const context = active ? "종합 모드에서는 수업과 쉬는 시간, 학생과의 약속이 하루 동안 이어집니다." : mode === "lab" ? "이 모드는 특정 교실 상황을 짧게 비교하는 이야기로 준비 중입니다. 현재는 종합 모드만 플레이할 수 있어요." : "이 모드는 하나의 수업을 준비하고 마무리하는 이야기로 준비 중입니다. 현재는 종합 모드만 플레이할 수 있어요.";
+  const available = SCENARIOS.filter((scenario) => scenario.mode === mode);
+  const activeScenario = available.find((scenario) => scenario.id === requestedId) || available[0];
+  const context = mode === "day" ? "여러 교시와 쉬는 시간, 학생과의 약속이 이어지는 종합 이야기입니다." : mode === "lab" ? "사건을 둘러싼 정보를 직접 확인하고, 확인한 범위 안에서 대응을 정합니다." : "수업 전에 설계 선택을 하고, 설계가 실제 활동과 학생 반응에 미치는 영향을 살펴봅니다.";
+  const lastRun = activeScenario ? savedRuns.find((run) => run.scenarioId === activeScenario.id) : null;
   app.innerHTML = `<section class="screen selection-screen"><header class="selection-top"><button class="back-button" data-action="home">← 첫 화면</button><span class="selection-label">${modeName}</span></header>
-    <h1 class="selection-title">${active ? "오늘의 하루를 시작합니다" : "이야기를 준비하고 있어요"}</h1><p class="selection-desc">${context}</p>
-    <div class="chapter-list" role="list" aria-label="이야기 목록">${CHAPTERS.map((title, index) => `<div class="chapter-item ${active && index === 0 ? "current" : ""}"><span class="chapter-no">이야기 ${String(index + 1).padStart(2, "0")}</span><span class="chapter-name">${escapeHtml(title)}</span><span class="chapter-state">${active && index === 0 ? "오늘의 하루에서 플레이" : "아직 준비 중"}</span></div>`).join("")}</div>
-    <p class="mode-context">${active ? "이번 버전은 첫 이야기 ‘계획대로 되지 않는 수업’을 중심으로 아침부터 하교까지 이어집니다." : "준비되지 않은 시나리오는 플레이 메뉴로 연결하지 않습니다."}</p>
-    <div class="story-intro"><div class="story-poster pixel-scene"><span class="poster-tag">오늘의 이야기 · 5학년 2반</span><div class="poster-copy"><b>${active ? "계획대로 되지 않는 수업" : modeName}</b><span>교실의 신호를 따라 만들어 가는 하루</span></div></div><div class="story-details"><h2>${active ? "화단의 작은 생태계를 그려봅니다" : "다음 이야기를 준비하고 있어요"}</h2><p>${active ? "모둠 활동에서 시작된 작은 어려움은 쉬는 시간의 대화와 오후의 발표로 이어집니다. 교실을 직접 살펴보고, 누구에게 시간을 쓸지 선택해 보세요." : "이 모드는 종합 모드와 다른 고유한 진행 구조와 시나리오를 갖추어 준비한 뒤 공개할 예정입니다."}</p><div class="story-meta"><span>5학년 2반</span><span>${active ? "약 8~12분" : "준비 중"}</span><span>${active ? "분기형 이야기" : "비활성"}</span></div>${active ? `<button class="enter-class" data-action="cast">오늘의 교실 살펴보기　→</button>` : `<button class="enter-class" disabled>아직 플레이할 수 없어요</button>`}<div class="safety-note">하나의 정답이나 점수는 없습니다. 등장인물과 사건은 모두 가상이며, 학생의 안전과 존엄은 시간과 비교하는 선택지가 아닙니다.</div></div></div>
-    ${active ? `<section class="class-roster"><div class="roster-heading"><h2>오늘 함께할 5학년 2반</h2><span>같은 아이들이 하루 동안 다시 만나요</span></div><div class="roster-grid">${STUDENTS.map((student) => `<div class="roster-person"><div class="mini-sprite">${spriteSvg(student)}</div><b>${student.name}</b><span>${escapeHtml(student.interest)}</span></div>`).join("")}</div></section>` : ""}</section>`;
+    <h1 class="selection-title">${modeName} · 이야기 선택</h1><p class="selection-desc">${context}</p>
+    <div class="scenario-picker" role="list" aria-label="플레이 가능한 이야기">${available.map((scenario, index) => `<button class="scenario-choice ${scenario.id === activeScenario?.id ? "selected" : ""}" data-scenario="${scenario.id}"><span class="scenario-index">${String(index + 1).padStart(2, "0")}</span><span><b>${escapeHtml(scenario.title)}</b><small>${escapeHtml(scenario.description)}</small></span><span class="scenario-duration">약 ${scenario.expectedMinutes}분</span></button>`).join("")}</div>
+    <div class="story-intro"><div class="story-poster pixel-scene"><span class="poster-tag">${escapeHtml(modeName)} · 오늘의 교실</span><div class="poster-copy"><b>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</b><span>${escapeHtml(activeScenario?.description || "")}</span></div></div><div class="story-details"><h2>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</h2><p>${escapeHtml(activeScenario?.description || "현재 플레이 가능한 이야기가 없습니다.")}</p><div class="story-meta"><span>5학년 2반</span><span>약 ${activeScenario?.expectedMinutes || 0}분</span><span>${activeScenario ? `${Object.keys(activeScenario.scenes).length}개 장면` : "준비 중"}</span></div>${activeScenario ? `<button class="enter-class" data-action="cast">이 이야기 시작하기　→</button>` : `<button class="enter-class" disabled>준비 중</button>`}${lastRun ? `<p class="saved-run-hint">이 기기에서 ${lastRun.playCount}회 플레이 · 마지막 기록 ${escapeHtml(lastRun.finishedAt)}</p>` : ""}<div class="safety-note">점수와 등급은 없습니다. 등장인물과 결과는 가상이며 실제 학생의 행동이나 의도를 확정하지 않습니다.</div></div></div>
+    <section class="class-roster"><div class="roster-heading"><h2>함께할 5학년 2반</h2><span>같은 학생들이 여러 시나리오에 등장합니다</span></div><div class="roster-grid">${STUDENTS.map((student) => `<div class="roster-person"><div class="mini-sprite">${spriteSvg(student)}</div><b>${student.name}</b><span>${escapeHtml(student.interest)}</span></div>`).join("")}</div></section></section>`;
 }
 
-export function renderCast(app) {
-  app.innerHTML = `<section class="screen selection-screen"><header class="selection-top"><button class="back-button" data-action="selection">← 이야기 선택</button><span class="selection-label">오늘의 교실 · 5학년 2반</span></header><h1 class="selection-title">아이들을 먼저 만나봅니다</h1><p class="selection-desc">한 사람의 모습은 상황마다 달라질 수 있어요. 오늘의 소개는 작은 단서입니다.</p>
+export function renderCast(app, scenarioId = STORY.id) {
+  const scenario = getScenario(scenarioId);
+  app.innerHTML = `<section class="screen selection-screen"><header class="selection-top"><button class="back-button" data-action="selection">← 이야기 선택</button><span class="selection-label">${escapeHtml(scenario.title)} · 5학년 2반</span></header><h1 class="selection-title">아이들을 먼저 만나봅니다</h1><p class="selection-desc">한 사람의 모습은 상황마다 달라질 수 있어요. 오늘의 소개는 작은 단서입니다.</p>
   <section class="class-roster cast-roster"><div class="roster-grid">${STUDENTS.map((student) => `<article class="roster-person"><div class="mini-sprite">${spriteSvg(student)}</div><b>${student.name}</b><span><i>관심</i>${escapeHtml(student.interest)}<br><i>표현</i>${escapeHtml(student.way)}<br><i>지금</i>${escapeHtml(student.situation)}<br><i>관계</i>${escapeHtml(student.relations)}</span></article>`).join("")}</div></section>
-  <div class="story-intro cast-note"><div class="story-poster pixel-scene"><span class="poster-tag">오전 9:10</span><div class="poster-copy"><b>5학년 2반 교실</b><span>과학 시간, 화단 관찰 활동</span></div></div><div class="story-details"><h2>수업이 곧 시작됩니다</h2><p>소라와 민재, 지우와 하린, 도윤과 나래, 유찬. 각자 다른 방식으로 생각을 나누는 아이들이 기다리고 있습니다.</p><div class="safety-note">실제 학생 정보는 사용하지 않습니다. 이름과 인물, 상황은 모두 창작된 설정입니다.</div><button class="enter-class" data-action="start">수업 시작하기　→</button></div></div></section>`;
+  <div class="story-intro cast-note"><div class="story-poster pixel-scene"><span class="poster-tag">${escapeHtml(scenario.schedule?.[0] || "오늘의 교실")}</span><div class="poster-copy"><b>5학년 2반 교실</b><span>${escapeHtml(scenario.title)}</span></div></div><div class="story-details"><h2>${escapeHtml(scenario.title)}가 시작됩니다</h2><p>${escapeHtml(scenario.description)}</p><div class="safety-note">실제 학생 정보는 사용하지 않습니다. 등장인물과 상황은 모두 가상으로 구성했습니다.</div><button class="enter-class" data-action="start">시뮬레이션 시작하기　→</button></div></div></section>`;
 }
 
 function studentById(id) { return STUDENTS.find((student) => student.id === id); }
@@ -127,6 +129,7 @@ function timeNumber(label) {
   return hour * 60 + Number(match[3]);
 }
 function remainingTime(state) {
+  if (getScene(state)?.investigation) return `확인 행동 ${state.actionRemaining}분`;
   if (state.freeRemaining > 0 || getScene(state)?.freeExplore) return `쉬는 시간 ${state.freeRemaining}분`;
   const scene = getScene(state);
   const target = scene?.period?.includes("1교시") ? 9 * 60 + 30 : scene?.period?.includes("2교시") ? 10 * 60 + 35 : null;
@@ -166,6 +169,29 @@ const SCENE_STAGING = {
   "closing.shared": { sora: [33, 7, .8], yuchan: [55, 13, .71], harin: [76, 17, .62] },
   "closing.sora": { sora: [52, 5, .94], jiwoo: [29, 17, .62] },
   "closing.doyun": { doyun: [32, 17, .62], narae: [53, 5, .91], yuchan: [75, 17, .61] },
+  "setup.open": { minjae: [27, 17, .61], sora: [37, 7, .8], jiwoo: [47, 15, .65], harin: [60, 7, .79], doyun: [72, 16, .62], narae: [83, 8, .75] },
+  "activity.student-roles": { sora: [48, 5, .94], minjae: [29, 17, .63], jiwoo: [68, 16, .63], harin: [83, 9, .73] },
+  "activity.assigned-roles": { doyun: [49, 5, .94], yuchan: [29, 17, .62], narae: [69, 16, .63] },
+  "activity.think-first": { jiwoo: [50, 5, .92], sora: [29, 17, .62], harin: [71, 16, .63] },
+  "incident.uneven-talk": { sora: [48, 5, .94], minjae: [29, 17, .62], jiwoo: [70, 15, .65] },
+  "incident.materials-focus": { narae: [51, 5, .92], doyun: [30, 17, .62], yuchan: [71, 16, .62] },
+  "incident.fast-finish": { doyun: [49, 5, .91], narae: [29, 17, .62], yuchan: [70, 16, .62] },
+  "incident.presentation-decoration": { minjae: [49, 5, .92], sora: [30, 17, .62], jiwoo: [70, 15, .64] },
+  "presentation.open": { minjae: [47, 5, .94], sora: [29, 17, .62], jiwoo: [68, 17, .62], doyun: [83, 16, .62], narae: [17, 16, .62] },
+  "presentation.shared-credit": { jiwoo: [51, 5, .92], sora: [31, 16, .63], harin: [71, 16, .63] },
+  "wrap.up": { harin: [53, 5, .9], doyun: [31, 16, .63] },
+  "case.open": { sora: [46, 5, .92], jiwoo: [72, 16, .62] },
+  "case.respond-known": { teacher: [8, 0, .8], sora: [47, 6, .88], jiwoo: [72, 16, .62], harin: [29, 17, .61] },
+  "case.respond-limited": { teacher: [8, 0, .8], sora: [49, 5, .92], jiwoo: [72, 17, .61] },
+  "case.safety-response": { teacher: [8, 0, .8], sora: [51, 5, .92] },
+  "case.respond": { sora: [48, 5, .92], jiwoo: [71, 16, .63], harin: [29, 17, .61] },
+  "case.followup": { teacher: [8, 0, .8], sora: [49, 5, .9], jiwoo: [72, 16, .62], harin: [29, 17, .61] },
+  "case.journal": {},
+  "ai.setup": { teacher: [8, 0, .8], sora: [31, 17, .62], minjae: [47, 6, .84], harin: [68, 16, .62], doyun: [83, 17, .61] },
+  "ai.early": { minjae: [47, 5, .92], sora: [29, 17, .62], yuchan: [70, 16, .62], doyun: [84, 17, .61] },
+  "ai.access": { doyun: [49, 5, .92], yuchan: [30, 17, .62], narae: [71, 16, .62] },
+  "ai.privacy": { sora: [49, 5, .92], jiwoo: [71, 16, .62] },
+  "ai.wrap": { teacher: [8, 0, .8], sora: [29, 16, .62], minjae: [50, 5, .9], doyun: [73, 16, .62] },
 };
 
 function stagePosition(scene, state, student, index) {
@@ -191,14 +217,16 @@ function renderCharacters(scene, state, reacting) {
     const expression = emotion === "tense" ? "worried" : emotion === "warm" ? "bright" : derivedExpression(student, studentState, isFocus);
     return `<div class="character expression-${expression} ${isFocus ? "speaking" : ""} ${reacting && isFocus ? "reacting" : ""} ${scene.freeExplore && state.interactionTarget && !isFocus ? "background-character" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--coat:${student.shirt};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}"><span class="speaker-tag ${isFocus ? "" : "hidden-tag"}">${student.name}</span>${spriteSvg(student, expression)}</div>`;
   }).join("");
+  const teacherIsPerspective = state.phase === "choice" && scene.speaker === "teacher";
   const teacherIsFocus = state.phase === "reaction" && state.lastReaction?.focus === "teacher";
   const teacherX = 8;
   const teacherVisible = teacherIsFocus || (scene.freeExplore && state.interactionTarget === "teacherDesk");
-  return `${cast}${teacherIsFocus ? `<div class="character teacher-sprite speaking teacher-in-focus" style="--char-x:${teacherX}%;--char-bottom:2%;--char-scale:.82;--char-depth:2;z-index:2"><span class="speaker-tag">선생님</span>${teacherSvg()}</div>` : ""}`;
+  const perspectiveMarkup = teacherIsPerspective ? `<div class="teacher-perspective" aria-hidden="true"><span class="teacher-hand"></span><span class="notebook-corner"></span></div>` : "";
+  return `${cast}${teacherVisible || teacherIsFocus ? `<div class="character teacher-sprite ${teacherIsFocus ? "speaking teacher-in-focus" : "teacher-in-scene"}" style="--char-x:${teacherX}%;--char-bottom:2%;--char-scale:.72;--char-depth:2;z-index:2">${teacherIsFocus ? `<span class="speaker-tag">선생님</span>` : ""}${teacherSvg()}</div>` : ""}${perspectiveMarkup}`;
 }
 
 function hotspotMarkup(scene, state) {
-  if (!scene.freeExplore) return "";
+  if (!scene.freeExplore && !scene.investigation) return "";
   const items = (scene.cast || []).map((id) => {
     const student = studentById(id);
     const available = findTargetInteractions(state, id).length > 0;
@@ -206,7 +234,8 @@ function hotspotMarkup(scene, state) {
     const hint = actions.length ? `${actions.map((action) => `${action.label} · ${action.cost}분`).join(", ")}` : "지금은 둘러보기만 할 수 있어요";
     const index = scene.cast.indexOf(id);
     const position = stagePosition(scene, state, student, index);
-    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""} ${state.interactionTarget === id ? "selected-hotspot" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;" data-hotspot="${id}" title="${student.name} · ${hint}" aria-label="${student.name} 학생 살펴보기: ${hint}"><span>${student.name}<small>${available ? "대화 가능" : "살펴보기"}</small></span></button>`;
+    const checked = state.checkedInfo?.some((key) => key === id || actions.some((item) => item.id === key));
+    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""} ${checked ? "info-checked" : ""} ${state.interactionTarget === id ? "selected-hotspot" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;" data-hotspot="${id}" title="${student.name} · ${hint}" aria-label="${student.name} 학생 살펴보기: ${hint}"><span>${student.name}<small>${checked ? "확인한 정보" : available ? "살펴보기" : "둘러보기"}</small></span></button>`;
   });
   const props = [
     { id: "desk", label: "모둠 책상", cls: "hot-desk" },
@@ -226,19 +255,23 @@ function portraitMarkup(studentId, expression = "calm") {
 }
 
 function renderFreeControls(state, scene) {
+  const investigating = Boolean(scene.investigation);
   const selected = state.interactionTarget;
   const options = selected ? findTargetInteractions(state, selected) : [];
   const reaction = state.lastReaction;
   const bodyText = reaction?.text || scene.text;
   const thought = reaction?.thought || scene.inner;
-  const firstVisit = !localStorage.getItem("classroom-v03-explore-intro");
-  const firstHint = firstVisit ? `<p class="first-explore-hint">학생이나 교실 공간에 마우스를 올려 살펴보세요.</p>` : "";
+  const firstVisit = !localStorage.getItem(investigating ? "classroom-v04-lab-intro" : "classroom-v03-explore-intro");
+  const firstHint = firstVisit ? `<p class="first-explore-hint">${investigating ? "학생과 주변 공간을 눌러 추가 정보를 확인하세요." : "학생이나 교실 공간에 마우스를 올려 살펴보세요."}</p>` : "";
   const interactionChoices = selected && options.length
     ? `<div class="choice-list interaction-options">${options.map((action) => `<button class="choice-button" data-interaction="${action.id}"><span class="choice-key">${action.cost}분</span>${action.label}</button>`).join("")}</div>`
     : selected ? `<div class="interaction-empty">이곳에서 할 행동을 살펴봤습니다.</div>` : firstVisit ? "" : `<div class="explore-hint">교실을 살펴보세요</div>`;
-  return `<div class="dialogue-head free-head">${selected && studentById(selected) ? portraitMarkup(selected, derivedExpression(studentById(selected), state.students[selected], true)) : selected ? portraitMarkup(selected) : ""}<span class="speaker-name-block"><span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : "쉬는 시간"}</span><span class="speaker-kind">${selected ? studentById(selected) ? "잠깐 이야기 나누기" : "교실 공간을 살펴봄" : "교실을 살펴보는 중"}</span></span><span class="dialogue-rule"></span>${reaction ? `<button class="skip-text" data-action="skipText" title="대사 전체 표시">대사 보기</button>` : ""}</div>
+  const timeLeft = investigating ? state.actionRemaining : state.freeRemaining;
+  const timeText = investigating ? `확인 행동 ${timeLeft}분` : `남은 시간 ${timeLeft}분`;
+  const nextText = investigating ? "확인 마치기" : "다음 교시로 이동";
+  return `<div class="dialogue-head free-head">${selected && studentById(selected) ? portraitMarkup(selected, derivedExpression(studentById(selected), state.students[selected], true)) : selected ? portraitMarkup(selected) : ""}<span class="speaker-name-block"><span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : investigating ? "사건 확인" : "쉬는 시간"}</span><span class="speaker-kind">${selected ? studentById(selected) ? "잠깐 이야기 나누기" : "교실 공간을 살펴봄" : investigating ? "직접 확인한 사실을 모으는 중" : "교실을 살펴보는 중"}</span></span><span class="dialogue-rule"></span><span class="free-time-chip">${timeText}</span>${reaction ? `<button class="skip-text" data-action="skipText" title="대사 전체 표시">대사 보기</button>` : ""}</div>
     <div class="dialogue-body"><p class="dialogue-text">${escapeHtml(bodyText)}</p>${thought ? `<p class="inner-thought">${escapeHtml(thought)}</p>` : ""}</div>${interactionChoices}
-    ${firstHint}<div class="reaction-controls"><span class="reaction-note">학생의 안전이 걱정되면 먼저 살펴봅니다.</span><button class="continue-button" data-action="advance">다음 교시로 이동　→</button></div>`;
+    ${firstHint}<div class="reaction-controls"><span class="reaction-note">${investigating ? "전해 들은 말과 확인한 사실을 구분해 주세요." : "학생의 안전이 걱정되면 먼저 살펴봅니다."}</span><button class="continue-button" data-action="advance">${nextText}　→</button></div>`;
 }
 
 function renderChoiceControls(state, scene) {
@@ -254,7 +287,7 @@ function renderChoiceControls(state, scene) {
   const variant = scene.textVariants?.find((item) => {
     const condition = item.when || {};
     if (condition.flag && !state.flags[condition.flag]) return false;
-    if (condition.flags && !Object.entries(condition.flags).every(([key, value]) => Boolean(state.flags[key]) === value)) return false;
+    if (condition.flags && !Object.entries(condition.flags).every(([key, value]) => typeof value === "boolean" ? Boolean(state.flags[key]) === value : state.flags[key] === value)) return false;
     if (condition.anyFlags && !condition.anyFlags.some((key) => state.flags[key])) return false;
     return true;
   });
@@ -273,13 +306,13 @@ export function renderGame(app, state) {
   const reacting = state.phase === "reaction";
   const clock = getCurrentTime(state);
   const studentsMarkup = renderCharacters(scene, state, reacting);
-  const interactions = scene.freeExplore ? hotspotMarkup(scene, state) : "";
-  const dialogue = scene.freeExplore ? renderFreeControls(state, scene) : renderChoiceControls(state, scene);
+  const interactions = scene.freeExplore || scene.investigation ? hotspotMarkup(scene, state) : "";
+  const dialogue = scene.freeExplore || scene.investigation ? renderFreeControls(state, scene) : renderChoiceControls(state, scene);
   const background = scene.background || "classroom-main";
-  const displayBackground = scene.freeExplore && state.interactionTarget === "door" ? "hallway" : background;
+  const displayBackground = (scene.freeExplore || scene.investigation) && state.interactionTarget === "door" ? "hallway" : background;
   const sceneImage = BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
   const timeJump = "";
-  app.innerHTML = `<section class="screen game-screen phase-${scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${scene.freeExplore && state.interactionTarget ? "focus-selected" : ""}"><header class="game-topbar">
+  app.innerHTML = `<section class="screen game-screen phase-${scene.investigation ? "investigate" : scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${(scene.freeExplore || scene.investigation) && state.interactionTarget ? "focus-selected" : ""}"><header class="game-topbar">
     <div class="chapter-crumb"><small>${escapeHtml(STORY.title)}</small><b>${escapeHtml(scene.period)}</b></div>
     <div class="hud-center" aria-label="교실의 현재 상황"><div class="hud-piece time-piece"><span class="hud-icon">시각</span><span>${clock}</span></div><div class="hud-piece remaining-piece"><span class="hud-icon">남은 활동</span><span>${remainingTime(state)}</span></div><div class="hud-piece energy-piece"><span class="hud-icon">기운</span>${energyMarkup(state)}</div></div>
     <div class="game-actions"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="pause" aria-label="메뉴">메뉴</button></div></header>
@@ -314,6 +347,8 @@ function eventLine(event, index) {
 
 export function renderJournal(app, state) {
   const data = getJournalData(state);
+  if (data.scenario.mode === "rehearsal") return renderRehearsalJournal(app, state, data);
+  if (data.scenario.mode === "lab") return renderLabJournal(app, state, data);
   const activeStudents = data.activeStudents.map((id) => {
     const student = studentById(id);
     const memory = data.students[id];
@@ -324,9 +359,10 @@ export function renderJournal(app, state) {
   const promiseLabels = { kept: "이행함", rescheduled: "다시 약속함", unkept: "이번 하루에는 이행하지 못함", open: "아직 남아 있음" };
   const promises = data.promises.length ? data.promises.map((promise) => `<li><b>${escapeHtml(humanName(promise.studentId))}</b> — ${escapeHtml(promise.label)} <span class="promise-status ${promise.status}">${promiseLabels[promise.status] || "상태 확인 필요"}</span></li>`).join("") : "<li>오늘 기록된 별도 약속은 없습니다.</li>";
   const unresolved = data.unresolved.length ? data.unresolved.map((item) => `<li><b>${escapeHtml(humanName(item.studentId))}</b> — ${escapeHtml(item.text)}</li>`).join("") : "<li>기록된 미해결 상황은 없습니다. 다음 수업에서 새롭게 확인할 내용이 있을 수 있어요.</li>";
-  const perspectives = missingIds.length ? `${missingIds.map(humanName).join(", ")}의 이야기는 이번 경로에서 충분히 만나지 못했습니다. 모든 학생을 한 번에 살피기 어려웠던 이유와 다음에 누구에게 다가갈지 생각해볼 수 있습니다.` : "여러 학생의 이야기를 들었지만, 직접 말하지 않은 아이에게도 남은 생각이 있을 수 있습니다.";
+  const perspectives = missingIds.length ? `이번 경로에서는 ${missingIds.map(humanName).join(", ")}을(를) 직접 만나지 못했습니다. 이번에 다 살피지 못한 상황이 있었다는 뜻이지, 그 학생의 생각을 추측할 수 있다는 뜻은 아닙니다.` : "여러 학생의 이야기를 들었지만, 직접 말하지 않은 아이에게도 남은 생각이 있을 수 있습니다.";
   const ending = state.flags.endedWithSoraPlan ? "소라가 정한 참여 방법으로 하루를 마쳤습니다." : state.flags.endedWithDoyunPlan ? "도윤 모둠의 관찰 방법을 다음 수업으로 이어가며 마쳤습니다." : state.flags.endedWithQuestion ? "학생들의 질문을 다음 관찰로 남기며 마쳤습니다." : state.flags.endedWithClassNote ? "남은 질문을 기록하고 수업을 마쳤습니다." : "오늘의 수업을 마치고 내일 이어갈 단서를 남겼습니다.";
-  app.innerHTML = `<section class="screen journal-screen"><article class="journal"><span class="journal-stamp">5학년 2반 · 하루의 기록</span><h1 class="journal-title">오늘도, 교실</h1><div class="journal-date">${escapeHtml(state.modeName)}　·　${escapeHtml(data.finalTime)}에 하루를 마치며</div>
+  const dayDecisions = data.history.filter((event) => event.type === "choice").map((event) => ({ choice: event.choice }));
+  app.innerHTML = `<section class="screen journal-screen"><article class="journal"><span class="journal-stamp">5학년 2반 · 하루의 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">${escapeHtml(state.modeName)}　·　${escapeHtml(data.finalTime)}에 하루를 마치며</div>
     <p class="journal-opening">${escapeHtml(ending)} 이 기록은 이번 플레이에서 실제로 지나온 장면과 선택을 바탕으로 정리했습니다.</p>
     <section class="journal-section"><h2>오늘 지나온 시간</h2><div class="journal-timeline">${data.history.map(eventLine).join("")}</div></section>
     <section class="journal-section"><h2>학생과 나눈 이야기</h2><div class="journal-students">${activeStudents || "<p>이번 경로에서 개별 상호작용한 학생은 없습니다.</p>"}</div></section>
@@ -334,11 +370,77 @@ export function renderJournal(app, state) {
     <section class="journal-section"><h2>아직 해결되지 않은 상황</h2><ul class="journal-list">${unresolved}</ul></section>
     ${data.teacherNotes.length ? `<section class="journal-section"><h2>교탁에 남긴 메모</h2><ul class="journal-list">${data.teacherNotes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul></section>` : ""}
     <section class="journal-section"><h2>이번에는 충분히 만나지 못한 관점</h2><p>${escapeHtml(perspectives)}</p></section>
-    <section class="journal-section"><h2>다른 길을 상상해 보기</h2><p>이번 플레이에서 선택하지 않은 행동은 다른 학생, 장소, 사건으로 이어질 수 있었습니다. 같은 수업을 다시 시작하면 다른 학생에게 먼저 다가가거나, 쉬는 시간에 다른 공간을 눌러 새로운 장면을 확인해 보세요.</p></section>
+    <section class="journal-section"><h2>다른 길을 상상해 보기</h2><p>이번 플레이에서 선택하지 않은 행동은 다른 학생, 장소, 사건으로 이어질 수 있었습니다. 같은 수업을 다시 시작하면 다른 학생에게 먼저 다가가거나, 쉬는 시간에 다른 공간을 눌러 새로운 장면을 확인해 보세요.</p>${renderRunComparison(data.previousRun, dayDecisions)}</section>
     <section class="journal-section"><h2>내가 남기는 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="오늘 선택할 때 중요하게 생각한 점, 다음에 다시 살펴보고 싶은 장면을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
-    <section class="journal-section"><h2>다음에 생각해 볼 질문</h2><p class="journal-question">오늘 제한된 시간 안에서 먼저 만난 학생과 아직 만나지 못한 학생은 누구였나요? 다음 수업에서 그 순서를 어떻게 바꾸고 싶나요?</p></section>
+    <section class="journal-section"><h2>다음에 생각해 볼 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
+    ${renderReplayButtons(data)}
     <div class="fiction-reminder">이 일지는 가상의 시뮬레이션 기록입니다. 결과는 실제 학생의 반응을 예측하거나 교사의 전문성을 평가하지 않습니다. 점수·등급·순위는 제공하지 않습니다.</div>
     <div class="journal-actions"><button class="primary" data-action="replay">다른 길로 다시 걷기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+}
+
+function renderReplayButtons(data) {
+  const replayable = data.replayable || [];
+  if (!replayable.length) return "";
+  return `<section class="journal-section"><h2>다른 갈래 다시 경험하기</h2><p>이 플레이에서 지나온 장면부터 다시 시작할 수 있어요.</p><div class="replay-points">${replayable.slice(0, 6).map((sceneId) => `<button data-replay-scene="${escapeHtml(sceneId)}">${escapeHtml(data.scenario.scenes[sceneId]?.period || sceneId)}부터 다시</button>`).join("")}</div></section>`;
+}
+
+function renderRunComparison(previousRun, currentDecisions) {
+  if (!previousRun) return `<p>같은 이야기를 다시 플레이하면 이번 선택과 이전 경로를 나란히 비교할 수 있습니다.</p>`;
+  const previous = previousRun.decisions || [];
+  const current = currentDecisions || [];
+  const changed = current.filter((entry, index) => entry.choice !== previous[index]?.choice);
+  return `<div class="run-compare"><div><b>이전 플레이</b><p>${previous.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><div><b>이번 플레이</b><p>${current.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><small>${changed.length ? `다르게 선택한 지점 ${changed.length}곳 · 이어진 사건도 달라질 수 있습니다.` : "이번 경로의 선택이 이전 플레이와 같습니다."}</small></div>`;
+}
+
+function renderRehearsalJournal(app, state, data) {
+  const setup = data.designLog.filter((item) => item.label && item.value);
+  const actual = data.history.filter((event) => event.type === "choice" || event.type === "interaction");
+  const students = data.activeStudents.map((id) => {
+    const student = studentById(id);
+    const memories = data.students[id]?.memories?.slice(-2) || [];
+    return `<div class="journal-student">${portraitMarkup(id)}<div><b>${escapeHtml(student?.name || id)}</b><span>플레이에서 확인한 내용</span><p>${memories.map(escapeHtml).join(" · ") || "수업 장면에서 만남"}</p></div></div>`;
+  }).join("");
+  const planChanges = data.designLog.filter((item) => item.actual || item.nextStep);
+  const runDecisions = actual.map((event) => ({ choice: event.choice }));
+  app.innerHTML = `<section class="screen journal-screen"><article class="journal rehearsal-journal"><span class="journal-stamp">수업 리허설 · 수업 후 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">5학년 2반 · ${escapeHtml(data.finalTime)}에 돌아봄</div>
+    <p class="journal-opening">오늘 설계한 수업은 교실에서 이렇게 흘러갔습니다. 계획과 다른 장면은 수정할 점을 발견하는 자료일 뿐, 성공이나 실패 점수가 아닙니다.</p>
+    <section class="journal-section"><h2>처음 세운 수업 설계</h2><ul class="journal-list">${setup.length ? setup.map((item) => `<li><b>${escapeHtml(item.label)}</b> — ${escapeHtml(item.value)}</li>`).join("") : "<li>설계 선택을 기록하지 않았습니다.</li>"}</ul></section>
+    <section class="journal-section"><h2>실제 수업에서 일어난 일</h2><div class="journal-timeline">${actual.map(eventLine).join("")}</div></section>
+    <section class="journal-section"><h2>계획과 달라진 지점</h2><ul class="journal-list">${planChanges.length ? planChanges.map((item) => `<li>${escapeHtml(item.actual || item.nextStep)}</li>`).join("") : `<li>처음 계획은 ${setup.map((item) => escapeHtml(item.value)).join(", ") || "수업 설계"}였고, 실제 진행은 위의 기록과 같이 이어졌습니다.</li>`}</ul></section>
+    <section class="journal-section"><h2>학생의 참여 과정</h2><div class="journal-students">${students || "<p>이번 경로에서 상호작용한 학생 기록이 없습니다.</p>"}</div></section>
+    <section class="journal-section"><h2>다시 설계해 보기</h2>${renderRunComparison(data.previousRun, runDecisions)}</section>
+    <section class="journal-section"><h2>다음 수업을 위한 성찰 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
+    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="다음 수업에서 바꾸거나 이어가고 싶은 점을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
+    ${renderReplayButtons(data)}<div class="fiction-reminder">가상의 시뮬레이션 기록입니다. 학생의 실제 행동이나 교사의 전문성을 예측·평가하지 않습니다.</div>
+    <div class="journal-actions"><button class="primary" data-action="replay">수업 다시 설계하기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+}
+
+function renderLabJournal(app, state, data) {
+  const decisions = data.history.filter((event) => event.type === "choice").map((event) => ({ choice: event.choice }));
+  const kinds = [
+    ["direct-fact", "직접 확인한 사실"], ["student-report", "학생이 전달한 이야기"], ["peer-report", "다른 학생이 전달한 이야기"], ["witness-fact", "목격자가 직접 본 내용"], ["safety-check", "안전 확인"], ["teacher-inference", "교사가 생각한 해석"], ["confirmed-rule", "반드시 지켜야 하는 원칙"],
+  ];
+  const evidence = data.caseEvidence || [];
+  const evidenceMarkup = kinds.map(([type, title]) => {
+    const items = evidence.filter((item) => item.type === type);
+    return `<div class="evidence-kind"><b>${escapeHtml(title)}</b>${items.length ? `<ul class="journal-list">${items.map((item) => `<li>${escapeHtml(item.text)} <small>— ${escapeHtml(item.source)}</small></li>`).join("")}</ul>` : `<p>이번 경로에서 확인되지 않았습니다.</p>`}</div>`;
+  }).join("");
+  const unknowns = [];
+  if (!state.flags["heard-peer"]) unknowns.push("지우가 기억하는 상황과 생각을 직접 듣지 못했습니다.");
+  if (!state.flags["heard-witness"]) unknowns.push("그때 주변에 있던 학생이 본 내용을 확인하지 않았습니다.");
+  unknowns.push("확인하지 않은 학생의 의도는 사실로 단정할 수 없습니다.");
+  const actual = data.history.filter((event) => event.type === "choice" || event.type === "interaction");
+  app.innerHTML = `<section class="screen journal-screen"><article class="journal lab-journal"><span class="journal-stamp">의사결정 실험실 · 사건 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">5학년 2반 · ${escapeHtml(data.finalTime)}에 기록</div>
+    <p class="journal-opening">처음 들은 이야기만으로 사건 전체를 알 수는 없었습니다. 확인한 내용과 아직 모르는 부분을 나누어 기록합니다.</p>
+    <section class="journal-section"><h2>시간순으로 확인한 일</h2><div class="journal-timeline">${actual.map(eventLine).join("")}</div></section>
+    <section class="journal-section"><h2>정보의 출처를 나누어 보기</h2><div class="evidence-grid">${evidenceMarkup}</div></section>
+    <section class="journal-section"><h2>아직 확인되지 않은 부분</h2><ul class="journal-list">${unknowns.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>
+    <section class="journal-section"><h2>내가 선택한 대응</h2><div class="journal-timeline">${data.history.filter((event) => event.type === "choice").map(eventLine).join("") || "<p>최종 대응 선택 전 기록이 끝났습니다.</p>"}</div></section>
+    <section class="journal-section"><h2>다른 대응과 관점</h2>${renderRunComparison(data.previousRun, decisions)}${data.history.filter((event) => event.type === "choice" && event.alternatives?.length).map((event) => `<p class="alternative-note"><b>${escapeHtml(event.choice)}</b>를 선택하지 않았다면: ${event.alternatives.map(escapeHtml).join(" / ")}</p>`).join("")}</section>
+    <section class="journal-section"><h2>토론과 연수를 위한 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
+    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="어떤 정보가 더 필요했는지, 다음에 누구를 만날지 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
+    ${renderReplayButtons(data)}<div class="fiction-reminder">확인되지 않은 의도나 감정을 사실처럼 제시하지 않습니다. 안전과 권리 보호가 필요한 경우에는 수업 시간과 비교하지 않고 학교의 지원 절차를 우선합니다.</div>
+    <div class="journal-actions"><button class="primary" data-action="replay">사건 다시 살펴보기</button><button data-action="print">기록 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
 }
 
 export function renderError(app, message) {
@@ -358,7 +460,11 @@ export function renderSettings(root, preferences) {
     <label class="setting-row"><span><b>효과음</b><small>선택과 화면 조작에 짧은 소리를 재생합니다</small></span><input type="checkbox" data-setting="sound" ${preferences.sound ? "checked" : ""}></label>
     <label class="setting-row setting-volume"><span><b>소리 크기</b><small>효과음 음량</small></span><input type="range" min="0" max="100" value="${preferences.volume}" data-setting="volume"></label>
     <label class="setting-row"><span><b>움직임 줄이기</b><small>대사 효과와 화면 전환을 간단하게 표시합니다</small></span><input type="checkbox" data-setting="reduceMotion" ${preferences.reduceMotion ? "checked" : ""}></label>
-    <div class="pause-buttons"><button data-action="fullscreen">전체 화면 전환</button><button data-action="closeOverlay">닫기</button></div></div></div>`;
+    <div class="pause-buttons"><button data-action="fullscreen">전체 화면 전환</button><button data-action="clearRuns">저장한 플레이 기록 지우기</button><button data-action="closeOverlay">닫기</button></div></div></div>`;
+}
+
+export function renderClearRunsConfirm(root) {
+  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="clearRunsTitle"><div class="pause-panel"><h2 id="clearRunsTitle">플레이 기록을 지울까요?</h2><p>이 기기에 저장된 완료 기록과 이전 플레이 비교 정보가 모두 삭제됩니다.<br>게임 진행에는 영향을 주지 않습니다.</p><div class="pause-buttons"><button data-action="confirmClearRuns">모든 기록 지우기</button><button data-action="cancelClearRuns">취소</button></div></div></div>`;
 }
 
 export function renderTimeTransition(root, message, time, background = "after-school") {
