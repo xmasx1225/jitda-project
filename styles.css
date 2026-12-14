@@ -76,6 +76,72 @@ button:disabled { cursor: default; }
 .scenario-duration { position: absolute; right: 9px; bottom: 7px; color: #8c805e; font-size: 8px; }
 .saved-run-hint { margin-top: 9px !important; color: #758068 !important; font-size: 9px !important; }
 .menu-board .menu-choice.menu-history { min-height: 37px; font-size: 10px; }
+.custom-builder-screen, .custom-preview-screen, .custom-vault-screen { background: #e8dfc9; }
+.custom-builder-screen { height: auto; min-height: 100svh; max-height: none; overflow-x: hidden; overflow-y: auto; padding-bottom: 34px; }
+.builder-layout { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 16px; margin-top: 22px; align-items: start; }
+.builder-notebook { background: #f4eddd; border: 1px solid #b9ab8a; box-shadow: 5px 6px #b8aa8d; padding: 20px 22px; color: #34382f; }
+.notebook-heading { display: flex; align-items: center; gap: 11px; border-bottom: 1px solid #c6b99a; padding-bottom: 12px; margin-bottom: 15px; }
+.notebook-heading > span { display: grid; place-items: center; width: 27px; height: 27px; border: 1px solid #879271; color: #61754f; font: 12px Georgia,serif; }
+.notebook-heading b { display: block; font: 700 17px "Gowun Batang",serif; }
+.notebook-heading small { display: block; color: #837c68; font-size: 9px; margin-top: 2px; }
+.builder-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 13px; }
+.builder-field { display: grid; gap: 5px; color: #59604f; font-size: 10px; }
+.builder-field > span { color: #4f5949; font-weight: 700; }
+.builder-field > span small { color: #8f8468; font-weight: 400; padding-left: 4px; }
+.builder-field input, .builder-field select, .builder-field textarea { width: 100%; min-height: 37px; border: 1px solid #c1b596; border-bottom: 2px solid #aa9d7e; background: #fbf7eb; color: #373d32; padding: 7px 9px; font: 11px "Noto Sans KR",sans-serif; }
+.builder-field textarea { min-height: 72px; resize: vertical; line-height: 1.65; }
+.builder-field input:focus, .builder-field select:focus, .builder-field textarea:focus { outline: 2px solid #768968; outline-offset: 1px; }
+.builder-field > small { color: #8a836f; font-size: 8px; line-height: 1.5; }
+.field-wide { grid-column: 1/-1; }
+.builder-details { margin-top: 14px; border-top: 1px solid #c6b99a; border-bottom: 1px solid #c6b99a; }
+.builder-details summary { padding: 10px 0; color: #687252; font: 700 11px "Gowun Batang",serif; cursor: pointer; }
+.builder-extra { display: grid; gap: 12px; padding: 4px 0 13px; }
+.issue-fieldset { border: 0; margin: 0; padding: 0; }
+.issue-fieldset legend { color: #4f5949; font-size: 10px; font-weight: 700; margin-bottom: 7px; }
+.issue-fieldset legend small { color: #99815a; font-weight: 400; margin-left: 5px; }
+.issue-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.issue-option { min-height: 34px; display: flex; align-items: center; gap: 7px; border: 1px solid #d1c6ac; background: #f9f4e7; padding: 5px 8px; color: #565e4d; font-size: 9px; cursor: pointer; }
+.issue-option:has(input:checked) { border-color: #6f825e; background: #e8eddf; color: #40563f; }
+.issue-option input { accent-color: #587552; }
+.field-hint { margin: 6px 0 0; color: #8a8067; font-size: 8px; }
+.privacy-card { display: flex; gap: 9px; align-items: center; margin-top: 14px; padding: 9px 11px; background: #eee5d2; border-left: 3px solid #ad8c54; color: #726b59; }
+.privacy-card p { margin: 0; font-size: 9px; line-height: 1.65; }
+.privacy-lock { color: #7e805d; font-size: 14px; }
+.builder-actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 15px; }
+.builder-errors, .save-error { margin-top: 12px; padding: 9px 11px; border-left: 3px solid #a55f4b; background: #f5e6dd; color: #824d3d; font-size: 10px; line-height: 1.7; }
+.builder-errors ul { margin: 3px 0 0; padding-left: 17px; }
+.builder-side { position: sticky; top: 18px; padding: 19px; border: 2px solid #a69268; background: #34463a; color: #eee4c8; box-shadow: 4px 5px #b6a783; }
+.side-kicker { color: #d7c27f; font-size: 9px; letter-spacing: .12em; }
+.builder-side h2 { margin: 12px 0 8px; font: 700 19px/1.45 "Gowun Batang",serif; }
+.builder-side p, .builder-side li { color: #c9c5a9; font-size: 10px; line-height: 1.75; }
+.builder-side ol { padding-left: 17px; }
+.side-bottom { border-top: 1px solid #eee4c838; padding-top: 11px; margin-top: 12px; color: #d9ceaa; font-size: 9px; line-height: 1.7; }
+.preview-layout { display: grid; grid-template-columns: minmax(0,1fr) 260px; gap: 16px; align-items: start; margin-top: 22px; }
+.custom-preview-paper { padding: clamp(19px,3vw,32px); background: #f5eedc; border: 1px solid #b6a783; box-shadow: 6px 7px #b9aa8d; color: #34382f; }
+.custom-summary { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 17px 0; }
+.custom-summary div { padding: 9px 11px; border-left: 2px solid #7d8b69; background: #eee8d8; }
+.custom-summary dt { color: #8c805f; font-size: 8px; }
+.custom-summary dd { margin: 3px 0 0; color: #46503f; font: 700 11px/1.6 "Gowun Batang",serif; }
+.situation-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.situation-chips span { padding: 5px 8px; border: 1px solid #acb394; background: #e7eadb; color: #536346; font-size: 9px; }
+.preview-aside { padding: 18px; color: #eee4c8; background: #34463a; border: 2px solid #a69268; box-shadow: 4px 5px #b6a783; }
+.preview-aside b { font: 700 14px "Gowun Batang",serif; }
+.preview-aside p, .preview-aside span { display: block; color: #ccc5a7; font-size: 10px; line-height: 1.8; }
+.preview-aside span { border-top: 1px solid #e4d8b538; padding-top: 10px; margin-top: 14px; color: #d8c78e; }
+.custom-preview-actions { flex-wrap: wrap; }
+.save-success { color: #57744f; font-size: 10px; }
+.vault-list { display: grid; gap: 9px; margin-top: 20px; }
+.vault-entry { display: flex; justify-content: space-between; gap: 18px; align-items: center; padding: 14px 16px; border: 1px solid #b9ac8f; border-left: 4px solid #718361; background: #f4eddd; color: #353a31; }
+.vault-entry h2 { margin: 6px 0 3px; font: 700 16px "Gowun Batang",serif; }
+.vault-entry p { margin: 0 0 4px; color: #777361; font-size: 10px; }
+.vault-entry small { color: #9a8968; font-size: 8px; }
+.vault-actions { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.vault-actions button { min-height: 32px; padding: 0 9px; border: 1px solid #b9ad91; background: #faf5e8; color: #4f5947; font-size: 9px; }
+.vault-actions button:first-child { background: #586e50; color: #fff0d0; border-color: #465a41; }
+.vault-empty { margin: 25px 0; padding: 35px 20px; border: 1px dashed #aa9d7c; color: #68705b; text-align: center; }
+.vault-empty h2 { font: 700 18px "Gowun Batang",serif; }
+.vault-empty p { color: #827b67; font-size: 10px; line-height: 1.8; }
+.run-save-status, .note-storage-status { display: block; margin-top: 9px; color: #85806c; font-size: 9px; }
 .chapter-list { margin-top: 22px; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-block: 1px solid #b7aa8e; }
 .chapter-item { min-height: 107px; border: 0; border-right: 1px solid #c6baa0; padding: 14px 12px; text-align: left; background: transparent; color: #777360; position: relative; }
 .chapter-item:first-child { border-left: 1px solid #c6baa0; }
@@ -386,6 +452,8 @@ button:disabled { cursor: default; }
   .chapter-list { grid-template-columns: repeat(5, minmax(130px, 1fr)); overflow-x: auto; }
   .story-intro { gap: 22px; }.roster-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }.cast-roster .roster-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .hud-piece { padding-inline: 7px; }.hud-piece.period-piece { display: none; }
+  .builder-layout, .preview-layout { grid-template-columns: 1fr; }
+  .builder-side, .preview-aside { position: static; }
 }
 @media (max-width: 650px) {
   .title-layout { width: calc(100% - 34px); min-height: 100svh; padding: 19px 0 17px; }
@@ -396,6 +464,7 @@ button:disabled { cursor: default; }
   .menu-board { width: min(340px, 100%); align-self: flex-start; padding: 10px; }.menu-choice { min-height: 40px; font-size: 13px; }
   .title-footer { gap: 15px; align-items: flex-start; font-size: 8px; }.fiction-note { max-width: 90%; }
   .selection-screen { padding: 17px 17px 36px; }.selection-title { margin-top: 21px; }.selection-desc { font-size: 11px; }
+  .builder-notebook { padding: 15px 13px; }.builder-grid { grid-template-columns: 1fr; gap: 9px; }.field-wide { grid-column: auto; }.issue-grid { grid-template-columns: 1fr; }.builder-actions { align-items: stretch; flex-direction: column; }.builder-actions button { width: 100%; }.custom-summary { grid-template-columns: 1fr; }.vault-entry { align-items: flex-start; flex-direction: column; }.vault-actions { justify-content: flex-start; }
   .scenario-picker { grid-template-columns: 1fr; gap: 6px; }.scenario-choice { min-height: 67px; }
   .chapter-list { margin-top: 17px; grid-template-columns: repeat(5, 122px); }.chapter-item { min-height: 91px; padding: 10px; }.chapter-no { margin-bottom: 7px; }
   .story-intro { grid-template-columns: 1fr; gap: 17px; margin-top: 19px; }.story-poster { min-height: 176px; }.story-details h2 { font-size: 21px; }

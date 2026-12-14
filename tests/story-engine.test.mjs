@@ -9,12 +9,14 @@ import {
   getScene,
   performInteraction,
   replayAtScene,
+  registerScenario,
   SCENARIOS,
   selectChoice,
   validateStory,
   validateAllScenarios,
 } from "../js/engine.js";
 import { STORY } from "../js/scenarios.js";
+import { generateCustomScenario, validateCustomScenario } from "../js/custom-scenario.js";
 
 function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null, mode = "day", scenarioId = STORY.id }) {
   const state = beginGame(mode, scenarioId);
@@ -373,4 +375,73 @@ test("rehearsal scenario choices reset to its own start on replay", () => {
   assert.equal(replay.state.scenarioId, "group-project-rehearsal");
   assert.equal(replay.state.sceneId, "setup.open");
   assert.deepEqual(replay.state.setup, {});
+});
+
+test("rules-based custom generation creates a validated, playable scenario without executable code", () => {
+  const generated = generateCustomScenario({
+    schoolLevel: "중학교",
+    grade: "5",
+    subject: "과학",
+    topic: "<script>alert('x')</script> 우리 동네 생태",
+    objective: "관찰 근거를 들어 설명한다",
+    duration: "45",
+    activity: "digital",
+    situations: ["device-error", "ai-ethics"],
+    context: "학생 명단은 입력하지 않음",
+  }, 1);
+  assert.equal(generated.method, "규칙·템플릿 기반 생성 (AI 미사용)");
+  assert.deepEqual(generated.validation, []);
+  assert.deepEqual(validateCustomScenario(generated.scenario), []);
+  assert.equal(generated.config.schoolLevel, "초등학교");
+  assert.equal(generated.config.situations.length, 2);
+  assert.ok(!JSON.stringify(generated.scenario).includes("<script>"));
+  const registered = registerScenario(generated.scenario);
+  assert.equal(registered.ok, true);
+  const state = beginGame("custom", generated.scenario.id);
+  assert.equal(state.scenarioId, generated.scenario.id);
+  assert.equal(state.sceneId, generated.scenario.start);
+});
+
+test("custom form values alter both setting and incident content, and validator rejects unknown assets", () => {
+  const first = generateCustomScenario({ topic: "동네의 나무", subject: "과학", activity: "individual", situations: ["understanding"] }, 0);
+  const second = generateCustomScenario({ topic: "교실의 약속", subject: "도덕", activity: "discussion", situations: ["peer-conflict"] }, 0);
+  assert.notEqual(first.scenario.scenes[first.scenario.start].text, second.scenario.scenes[second.scenario.start].text);
+  const firstIncident = Object.values(first.scenario.scenes).find((scene) => scene.id.includes("issue.1-"));
+  const secondIncident = Object.values(second.scenario.scenes).find((scene) => scene.id.includes("issue.1-"));
+  assert.notEqual(firstIncident.id, secondIncident.id);
+  assert.notEqual(firstIncident.text, secondIncident.text);
+  const alternate = generateCustomScenario({ topic: "교실의 약속", subject: "도덕", activity: "discussion", situations: ["participation-gap", "peer-conflict"] }, 1);
+  assert.notEqual(alternate.scenario.customContext.situations[0], generateCustomScenario({ topic: "교실의 약속", subject: "도덕", activity: "discussion", situations: ["participation-gap", "peer-conflict"] }, 0).scenario.customContext.situations[0]);
+  const tampered = structuredClone(first.scenario);
+  tampered.scenes[tampered.start].background = "javascript:alert(1)";
+  assert.ok(validateCustomScenario(tampered).some((error) => error.includes("배경 키")));
+});
+
+test("generated custom scenario reaches its own journal and caps selected situations at two", () => {
+  const generated = generateCustomScenario({
+    topic: "교실 주변의 안전한 길",
+    objective: "관찰한 근거를 들어 개선 방법을 제안한다",
+    subject: "사회",
+    activity: "group",
+    situations: ["participation-gap", "role-division", "device-error"],
+    duration: 40,
+  });
+  assert.equal(generated.config.situations.length, 2);
+  assert.equal(registerScenario(generated.scenario).ok, true);
+  const state = playPath({ mode: "custom", scenarioId: generated.scenario.id, strategy: (scene) => scene.choices?.[0]?.id });
+  assert.equal(state.ended, true);
+  assert.equal(state.sceneId, "journal");
+  assert.equal(state.scenarioId, generated.scenario.id);
+  assert.ok(state.history.some((event) => event.sceneId.includes("issue.1-")));
+  assert.ok(state.history.some((event) => event.sceneId.includes("issue.2-")));
+});
+
+test("custom validator rejects cycles and executable-looking object keys", () => {
+  const generated = generateCustomScenario({ situations: ["understanding"] }).scenario;
+  const cycle = structuredClone(generated);
+  cycle.scenes[cycle.start].choices[0].next = cycle.start;
+  assert.ok(validateCustomScenario(cycle).some((error) => error.includes("반복")));
+  const unsafe = structuredClone(generated);
+  Object.defineProperty(unsafe, "constructor", { enumerable: true, value: "not executable" });
+  assert.ok(validateCustomScenario(unsafe).some((error) => error.includes("데이터 키")));
 });

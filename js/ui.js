@@ -1,6 +1,7 @@
 import { STORY } from "./scenarios.js";
 import { STUDENTS } from "./students.js";
 import { getCurrentTime, getAvailableInteractions, getJournalData, getScene, SCENARIOS, getScenario } from "./engine.js";
+import { ACTIVITY_OPTIONS, DEFAULT_CUSTOM_FORM, ISSUE_OPTIONS } from "./custom-scenario.js";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -80,11 +81,11 @@ function teacherSvg() {
   return `<span class="teacher-art" role="img" aria-label="교사 캐릭터"></span>`;
 }
 
-export function renderTitle(app, savedRuns = []) {
+export function renderTitle(app, savedRuns = [], savedNotes = 0) {
   app.innerHTML = `<section class="screen title-screen"><div class="title-backdrop"></div><div class="title-noise"></div><div class="title-layout">
     <div class="title-topline"><div class="title-mark"><span class="seal"><span>오늘</span></span><span>가상의 교실에서 만나는 하루</span></div><div class="title-top-actions"><button class="sound-toggle" data-action="settings">환경 설정</button><button class="sound-toggle" data-action="guide">게임 안내</button></div></div>
     <div class="title-content"><div class="title-copy"><p class="title-kicker">5학년 2반 · 오늘의 기록</p><h1 class="game-title">오늘도<span class="comma">,</span><br>교실</h1><div class="title-rule">당신의 선택이 교실의 하루를 바꿉니다</div><p class="title-slogan">아이들의 말에 귀 기울이는 하루</p></div>
-      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 종합 이야기</span></span></button><button class="menu-choice" data-mode="rehearsal"><span>수업 리허설<span class="menu-sub">한 차시 설계와 진행</span></span></button><button class="menu-choice" data-mode="lab"><span>교실 의사결정 실험실<span class="menu-sub">정보를 확인하고 대응하기</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button><button class="menu-choice menu-history" data-action="clearRuns"><span>저장한 플레이 기록 ${savedRuns.length}개<span class="menu-sub">이 기기에 저장 · 선택해 전체 기록 삭제</span></span></button></nav>
+      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 종합 이야기</span></span></button><button class="menu-choice" data-mode="rehearsal"><span>수업 리허설<span class="menu-sub">한 차시 설계와 진행</span></span></button><button class="menu-choice" data-mode="lab"><span>교실 의사결정 실험실<span class="menu-sub">정보를 확인하고 대응하기</span></span></button><button class="menu-choice" data-action="customBuilder"><span>나만의 교실<span class="menu-sub">수업과 상황을 직접 설정</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button><button class="menu-choice menu-history" data-action="clearRuns"><span>저장 기록 ${savedRuns.length}개 · 메모 ${savedNotes}개<span class="menu-sub">이 기기에 저장 · 기록과 메모 지우기</span></span></button></nav>
     </div><footer class="title-footer"><span class="fiction-note"><span class="pixel-moon">✦</span>등장인물과 이야기는 모두 가상입니다. 선택은 교사의 능력을 평가하거나 실제 학생의 행동을 예측하지 않습니다.</span><span>새로운 하루를 시작할 준비가 되었나요?</span></footer></div></section>`;
 }
 
@@ -97,7 +98,7 @@ export function renderSelection(app, mode, requestedId = null, savedRuns = []) {
   app.innerHTML = `<section class="screen selection-screen"><header class="selection-top"><button class="back-button" data-action="home">← 첫 화면</button><span class="selection-label">${modeName}</span></header>
     <h1 class="selection-title">${modeName} · 이야기 선택</h1><p class="selection-desc">${context}</p>
     <div class="scenario-picker" role="list" aria-label="플레이 가능한 이야기">${available.map((scenario, index) => `<button class="scenario-choice ${scenario.id === activeScenario?.id ? "selected" : ""}" data-scenario="${scenario.id}"><span class="scenario-index">${String(index + 1).padStart(2, "0")}</span><span><b>${escapeHtml(scenario.title)}</b><small>${escapeHtml(scenario.description)}</small></span><span class="scenario-duration">약 ${scenario.expectedMinutes}분</span></button>`).join("")}</div>
-    <div class="story-intro"><div class="story-poster pixel-scene"><span class="poster-tag">${escapeHtml(modeName)} · 오늘의 교실</span><div class="poster-copy"><b>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</b><span>${escapeHtml(activeScenario?.description || "")}</span></div></div><div class="story-details"><h2>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</h2><p>${escapeHtml(activeScenario?.description || "현재 플레이 가능한 이야기가 없습니다.")}</p><div class="story-meta"><span>5학년 2반</span><span>약 ${activeScenario?.expectedMinutes || 0}분</span><span>${activeScenario ? `${Object.keys(activeScenario.scenes).length}개 장면` : "준비 중"}</span></div>${activeScenario ? `<button class="enter-class" data-action="cast">이 이야기 시작하기　→</button>` : `<button class="enter-class" disabled>준비 중</button>`}${lastRun ? `<p class="saved-run-hint">이 기기에서 ${lastRun.playCount}회 플레이 · 마지막 기록 ${escapeHtml(lastRun.finishedAt)}</p>` : ""}<div class="safety-note">점수와 등급은 없습니다. 등장인물과 결과는 가상이며 실제 학생의 행동이나 의도를 확정하지 않습니다.</div></div></div>
+    <div class="story-intro"><div class="story-poster pixel-scene"><span class="poster-tag">${escapeHtml(modeName)} · 오늘의 교실</span><div class="poster-copy"><b>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</b><span>${escapeHtml(activeScenario?.description || "")}</span></div></div><div class="story-details"><h2>${escapeHtml(activeScenario?.title || "시나리오 준비 중")}</h2><p>${escapeHtml(activeScenario?.description || "현재 플레이 가능한 이야기가 없습니다.")}</p><div class="story-meta"><span>5학년 2반</span><span>약 ${activeScenario?.expectedMinutes || 0}분</span><span>${activeScenario ? `${Object.keys(activeScenario.scenes).length}개 장면` : "준비 중"}</span></div>${activeScenario ? `<button class="enter-class" data-action="${activeScenario.custom ? "start" : "cast"}">이 이야기 시작하기　→</button>` : `<button class="enter-class" disabled>준비 중</button>`}${lastRun ? `<p class="saved-run-hint">이 기기에서 ${lastRun.playCount}회 플레이 · 마지막 기록 ${escapeHtml(lastRun.finishedAt)}</p>` : ""}<div class="safety-note">점수와 등급은 없습니다. 등장인물과 결과는 가상이며 실제 학생의 행동이나 의도를 확정하지 않습니다.</div></div></div>
     <section class="class-roster"><div class="roster-heading"><h2>함께할 5학년 2반</h2><span>같은 학생들이 여러 시나리오에 등장합니다</span></div><div class="roster-grid">${STUDENTS.map((student) => `<div class="roster-person"><div class="mini-sprite">${spriteSvg(student)}</div><b>${student.name}</b><span>${escapeHtml(student.interest)}</span></div>`).join("")}</div></section></section>`;
 }
 
@@ -131,6 +132,8 @@ function timeNumber(label) {
 function remainingTime(state) {
   if (getScene(state)?.investigation) return `확인 행동 ${state.actionRemaining}분`;
   if (state.freeRemaining > 0 || getScene(state)?.freeExplore) return `쉬는 시간 ${state.freeRemaining}분`;
+  const scenario = getScenario(state);
+  if (scenario.customContext?.duration) return `수업 약 ${Math.max(0, scenario.customContext.duration - state.elapsedMinutes)}분`;
   const scene = getScene(state);
   const target = scene?.period?.includes("1교시") ? 9 * 60 + 30 : scene?.period?.includes("2교시") ? 10 * 60 + 35 : null;
   const now = timeNumber(getCurrentTime(state));
@@ -261,7 +264,8 @@ function renderFreeControls(state, scene) {
   const reaction = state.lastReaction;
   const bodyText = reaction?.text || scene.text;
   const thought = reaction?.thought || scene.inner;
-  const firstVisit = !localStorage.getItem(investigating ? "classroom-v04-lab-intro" : "classroom-v03-explore-intro");
+  let firstVisit = true;
+  try { firstVisit = !localStorage.getItem(investigating ? "classroom-v04-lab-intro" : "classroom-v03-explore-intro"); } catch { /* 저장소가 없어도 안내와 게임은 계속 표시합니다. */ }
   const firstHint = firstVisit ? `<p class="first-explore-hint">${investigating ? "학생과 주변 공간을 눌러 추가 정보를 확인하세요." : "학생이나 교실 공간에 마우스를 올려 살펴보세요."}</p>` : "";
   const interactionChoices = selected && options.length
     ? `<div class="choice-list interaction-options">${options.map((action) => `<button class="choice-button" data-interaction="${action.id}"><span class="choice-key">${action.cost}분</span>${action.label}</button>`).join("")}</div>`
@@ -313,7 +317,7 @@ export function renderGame(app, state) {
   const sceneImage = BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
   const timeJump = "";
   app.innerHTML = `<section class="screen game-screen phase-${scene.investigation ? "investigate" : scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${(scene.freeExplore || scene.investigation) && state.interactionTarget ? "focus-selected" : ""}"><header class="game-topbar">
-    <div class="chapter-crumb"><small>${escapeHtml(STORY.title)}</small><b>${escapeHtml(scene.period)}</b></div>
+    <div class="chapter-crumb"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div>
     <div class="hud-center" aria-label="교실의 현재 상황"><div class="hud-piece time-piece"><span class="hud-icon">시각</span><span>${clock}</span></div><div class="hud-piece remaining-piece"><span class="hud-icon">남은 활동</span><span>${remainingTime(state)}</span></div><div class="hud-piece energy-piece"><span class="hud-icon">기운</span>${energyMarkup(state)}</div></div>
     <div class="game-actions"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="pause" aria-label="메뉴">메뉴</button></div></header>
     <div class="playfield"><section class="scene-window scene-enter" aria-label="${escapeHtml(scene.place)} 장면"><div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div>
@@ -349,6 +353,7 @@ export function renderJournal(app, state) {
   const data = getJournalData(state);
   if (data.scenario.mode === "rehearsal") return renderRehearsalJournal(app, state, data);
   if (data.scenario.mode === "lab") return renderLabJournal(app, state, data);
+  if (data.scenario.custom) return renderCustomJournal(app, state, data);
   const activeStudents = data.activeStudents.map((id) => {
     const student = studentById(id);
     const memory = data.students[id];
@@ -371,11 +376,11 @@ export function renderJournal(app, state) {
     ${data.teacherNotes.length ? `<section class="journal-section"><h2>교탁에 남긴 메모</h2><ul class="journal-list">${data.teacherNotes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul></section>` : ""}
     <section class="journal-section"><h2>이번에는 충분히 만나지 못한 관점</h2><p>${escapeHtml(perspectives)}</p></section>
     <section class="journal-section"><h2>다른 길을 상상해 보기</h2><p>이번 플레이에서 선택하지 않은 행동은 다른 학생, 장소, 사건으로 이어질 수 있었습니다. 같은 수업을 다시 시작하면 다른 학생에게 먼저 다가가거나, 쉬는 시간에 다른 공간을 눌러 새로운 장면을 확인해 보세요.</p>${renderRunComparison(data.previousRun, dayDecisions)}</section>
-    <section class="journal-section"><h2>내가 남기는 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="오늘 선택할 때 중요하게 생각한 점, 다음에 다시 살펴보고 싶은 장면을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
+    <section class="journal-section"><h2>내가 남기는 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="오늘 선택할 때 중요하게 생각한 점, 다음에 다시 살펴보고 싶은 장면을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     <section class="journal-section"><h2>다음에 생각해 볼 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
     ${renderReplayButtons(data)}
     <div class="fiction-reminder">이 일지는 가상의 시뮬레이션 기록입니다. 결과는 실제 학생의 반응을 예측하거나 교사의 전문성을 평가하지 않습니다. 점수·등급·순위는 제공하지 않습니다.</div>
-    <div class="journal-actions"><button class="primary" data-action="replay">다른 길로 다시 걷기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+    <p class="run-save-status">${escapeHtml(state.runSaveMessage || "플레이 기록 저장 여부는 환경 설정에서 바꿀 수 있습니다.")}</p><div class="journal-actions"><button class="primary" data-action="replay">다른 길로 다시 걷기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
 }
 
 function renderReplayButtons(data) {
@@ -410,9 +415,9 @@ function renderRehearsalJournal(app, state, data) {
     <section class="journal-section"><h2>학생의 참여 과정</h2><div class="journal-students">${students || "<p>이번 경로에서 상호작용한 학생 기록이 없습니다.</p>"}</div></section>
     <section class="journal-section"><h2>다시 설계해 보기</h2>${renderRunComparison(data.previousRun, runDecisions)}</section>
     <section class="journal-section"><h2>다음 수업을 위한 성찰 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
-    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="다음 수업에서 바꾸거나 이어가고 싶은 점을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
+    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="다음 수업에서 바꾸거나 이어가고 싶은 점을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     ${renderReplayButtons(data)}<div class="fiction-reminder">가상의 시뮬레이션 기록입니다. 학생의 실제 행동이나 교사의 전문성을 예측·평가하지 않습니다.</div>
-    <div class="journal-actions"><button class="primary" data-action="replay">수업 다시 설계하기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+    <p class="run-save-status">${escapeHtml(state.runSaveMessage || "플레이 기록 저장 여부는 환경 설정에서 바꿀 수 있습니다.")}</p><div class="journal-actions"><button class="primary" data-action="replay">수업 다시 설계하기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
 }
 
 function renderLabJournal(app, state, data) {
@@ -438,9 +443,27 @@ function renderLabJournal(app, state, data) {
     <section class="journal-section"><h2>내가 선택한 대응</h2><div class="journal-timeline">${data.history.filter((event) => event.type === "choice").map(eventLine).join("") || "<p>최종 대응 선택 전 기록이 끝났습니다.</p>"}</div></section>
     <section class="journal-section"><h2>다른 대응과 관점</h2>${renderRunComparison(data.previousRun, decisions)}${data.history.filter((event) => event.type === "choice" && event.alternatives?.length).map((event) => `<p class="alternative-note"><b>${escapeHtml(event.choice)}</b>를 선택하지 않았다면: ${event.alternatives.map(escapeHtml).join(" / ")}</p>`).join("")}</section>
     <section class="journal-section"><h2>토론과 연수를 위한 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
-    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="어떤 정보가 더 필요했는지, 다음에 누구를 만날지 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea></section>
+    <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="어떤 정보가 더 필요했는지, 다음에 누구를 만날지 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     ${renderReplayButtons(data)}<div class="fiction-reminder">확인되지 않은 의도나 감정을 사실처럼 제시하지 않습니다. 안전과 권리 보호가 필요한 경우에는 수업 시간과 비교하지 않고 학교의 지원 절차를 우선합니다.</div>
-    <div class="journal-actions"><button class="primary" data-action="replay">사건 다시 살펴보기</button><button data-action="print">기록 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+    <p class="run-save-status">${escapeHtml(state.runSaveMessage || "플레이 기록 저장 여부는 환경 설정에서 바꿀 수 있습니다.")}</p><div class="journal-actions"><button class="primary" data-action="replay">사건 다시 살펴보기</button><button data-action="print">기록 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
+}
+
+function renderCustomJournal(app, state, data) {
+  const context = data.scenario.customContext;
+  const decisions = data.history.filter((event) => event.type === "choice" || event.type === "interaction");
+  const design = data.designLog;
+  const deviations = design.filter((entry) => entry.actual);
+  const alternatives = data.history.filter((entry) => entry.type === "choice" && entry.alternatives?.length);
+  app.innerHTML = `<section class="screen journal-screen"><article class="journal custom-journal"><span class="journal-stamp">나만의 교실 · 수업 후 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">${escapeHtml(context.grade)}학년 ${escapeHtml(context.subject)} · ${escapeHtml(data.finalTime)}에 돌아봄</div>
+    <p class="journal-opening">설정한 목표 “${escapeHtml(context.objective)}”를 중심으로 교실에서 일어난 일을 정리했습니다. 이 시뮬레이션은 가능한 상황을 미리 살펴보는 이야기이며 실제 수업의 결과를 예측하지 않습니다.</p>
+    <section class="journal-section"><h2>처음 설정한 수업</h2><ul class="journal-list"><li>주제 — ${escapeHtml(context.topic)}</li><li>활동 — ${escapeHtml(ACTIVITY_OPTIONS.find((item) => item.id === context.activity)?.label || context.activity)}</li><li>예정 시간 — ${context.duration}분</li><li>포함한 상황 — ${context.situations.map((id) => ISSUE_OPTIONS.find((item) => item.id === id)?.label || id).map(escapeHtml).join(" · ")}</li>${context.context ? `<li>추가 메모 — ${escapeHtml(context.context)}</li>` : ""}</ul></section>
+    <section class="journal-section"><h2>실제로 지나온 장면</h2><div class="journal-timeline">${decisions.map(eventLine).join("")}</div></section>
+    <section class="journal-section"><h2>계획과 달라진 점</h2><ul class="journal-list">${deviations.length ? deviations.map((entry) => `<li>${escapeHtml(entry.actual)}</li>`).join("") : `<li>계획한 목표를 바탕으로 활동이 이어졌습니다. 다음에는 학생별 참여 과정도 함께 확인할 수 있습니다.</li>`}</ul></section>
+    <section class="journal-section"><h2>다시 검토할 수업 계획</h2>${renderRunComparison(data.previousRun, decisions.map((event) => ({ choice: event.choice })))}</section>
+    <section class="journal-section"><h2>다음 수업 전에 확인할 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
+    <section class="journal-section"><h2>교사의 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="다음 실제 수업 전에 확인하거나 바꾸고 싶은 점을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 시나리오별로 이 브라우저에 저장됩니다. 플레이 경로 저장과는 별도예요."}</small></section>
+    ${renderReplayButtons(data)}<div class="fiction-reminder">이 시나리오는 ${escapeHtml(state.customGenerationMethod || "규칙·템플릿 기반 생성 (AI 미사용)")}입니다. 실제 학생의 개인정보를 받거나 AI로 학생 행동을 예측하지 않습니다.</div>
+    <p class="run-save-status">${escapeHtml(state.runSaveMessage || "플레이 기록 저장 여부는 환경 설정에서 바꿀 수 있습니다.")}</p><div class="journal-actions"><button class="primary" data-action="replay">같은 설정으로 다시 플레이</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
 }
 
 export function renderError(app, message) {
@@ -460,11 +483,61 @@ export function renderSettings(root, preferences) {
     <label class="setting-row"><span><b>효과음</b><small>선택과 화면 조작에 짧은 소리를 재생합니다</small></span><input type="checkbox" data-setting="sound" ${preferences.sound ? "checked" : ""}></label>
     <label class="setting-row setting-volume"><span><b>소리 크기</b><small>효과음 음량</small></span><input type="range" min="0" max="100" value="${preferences.volume}" data-setting="volume"></label>
     <label class="setting-row"><span><b>움직임 줄이기</b><small>대사 효과와 화면 전환을 간단하게 표시합니다</small></span><input type="checkbox" data-setting="reduceMotion" ${preferences.reduceMotion ? "checked" : ""}></label>
+    <label class="setting-row"><span><b>완료 플레이 기록 저장</b><small>선택 시 전체 경로를 이 기기에 저장합니다. 끄면 경로 기록은 보관하지 않습니다.</small></span><input type="checkbox" data-setting="saveRuns" ${preferences.saveRuns ? "checked" : ""}></label>
     <div class="pause-buttons"><button data-action="fullscreen">전체 화면 전환</button><button data-action="clearRuns">저장한 플레이 기록 지우기</button><button data-action="closeOverlay">닫기</button></div></div></div>`;
 }
 
 export function renderClearRunsConfirm(root) {
-  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="clearRunsTitle"><div class="pause-panel"><h2 id="clearRunsTitle">플레이 기록을 지울까요?</h2><p>이 기기에 저장된 완료 기록과 이전 플레이 비교 정보가 모두 삭제됩니다.<br>게임 진행에는 영향을 주지 않습니다.</p><div class="pause-buttons"><button data-action="confirmClearRuns">모든 기록 지우기</button><button data-action="cancelClearRuns">취소</button></div></div></div>`;
+  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="clearRunsTitle"><div class="pause-panel"><h2 id="clearRunsTitle">저장 내용을 지울까요?</h2><p>저장된 완료 기록과 성찰 메모가 삭제됩니다.<br>직접 저장한 시나리오와 기본 게임은 유지됩니다.</p><div class="pause-buttons"><button data-action="confirmClearRuns">기록과 메모 지우기</button><button data-action="cancelClearRuns">취소</button></div></div></div>`;
+}
+
+export function renderCustomBuilder(app, form = DEFAULT_CUSTOM_FORM, errors = []) {
+  const issues = ISSUE_OPTIONS.map((item) => `<label class="issue-option"><input type="checkbox" name="situations" value="${item.id}" ${form.situations.includes(item.id) ? "checked" : ""}><span>${escapeHtml(item.label)}</span></label>`).join("");
+  app.innerHTML = `<section class="screen selection-screen custom-builder-screen"><header class="selection-top"><button class="back-button" data-action="home">← 첫 화면</button><span class="selection-label">나만의 교실 · 수업 준비 수첩</span></header>
+    <h1 class="selection-title">이번 교실을 함께 준비해요</h1><p class="selection-desc">수업 조건과 경험하고 싶은 상황을 고르면, 준비된 이야기 조각을 조합해 플레이 가능한 시뮬레이션을 만듭니다.</p>
+    <div class="builder-layout"><section class="builder-notebook"><div class="notebook-heading"><span>01</span><div><b>기본 설정</b><small>수업의 큰 틀을 정해요</small></div></div>
+      <div class="builder-grid">
+        <label class="builder-field"><span>학교급</span><select name="schoolLevel" data-custom-field><option selected>초등학교</option><option disabled>중학교 · 준비 중</option><option disabled>고등학교 · 준비 중</option></select><small>초등학교 5학년 2반 학생과 배경을 사용합니다.</small></label>
+        <label class="builder-field"><span>학년</span><select name="grade" data-custom-field>${[1,2,3,4,5,6].map((grade) => `<option value="${grade}" ${String(grade) === String(form.grade) ? "selected" : ""}>${grade}학년</option>`).join("")}</select></label>
+        <label class="builder-field"><span>교과</span><select name="subject" data-custom-field>${["국어","수학","사회","과학","도덕","미술","실과"].map((subject) => `<option ${subject === form.subject ? "selected" : ""}>${subject}</option>`).join("")}</select></label>
+        <label class="builder-field"><span>수업 시간</span><select name="duration" data-custom-field>${[30,35,40,45,50,60].map((minutes) => `<option value="${minutes}" ${String(minutes) === String(form.duration) ? "selected" : ""}>${minutes}분</option>`).join("")}</select></label>
+        <label class="builder-field field-wide"><span>시나리오 제목 <small>선택 입력</small></span><input name="title" data-custom-field maxlength="50" value="${escapeHtml(form.title || "")}" placeholder="비워두면 수업 주제를 제목으로 사용해요"></label>
+        <label class="builder-field field-wide"><span>수업 주제</span><input name="topic" data-custom-field maxlength="60" value="${escapeHtml(form.topic)}" placeholder="예: 우리 동네의 변화"></label>
+        <label class="builder-field field-wide"><span>수업 목표</span><input name="objective" data-custom-field maxlength="100" value="${escapeHtml(form.objective)}" placeholder="학생들이 수업에서 해보길 바라는 것을 적어요"></label>
+        <label class="builder-field field-wide"><span>주요 활동 방식</span><select name="activity" data-custom-field>${ACTIVITY_OPTIONS.map((item) => `<option value="${item.id}" ${item.id === form.activity ? "selected" : ""}>${item.label} — ${item.detail}</option>`).join("")}</select></label>
+      </div>
+      <details class="builder-details"><summary>상세 설정과 추가 메모 · 상황 ${form.situations.length}개 선택</summary><div class="builder-extra">
+        <fieldset class="issue-fieldset"><legend>경험하고 싶은 교실 상황 <small>최대 2개</small></legend><div class="issue-grid">${issues}</div><p class="field-hint" data-issue-hint>상황을 1~2개 고르면 해당 사건과 후속 장면이 포함됩니다.</p></fieldset>
+        <label class="builder-field"><span>추가 수업 메모 <small>선택 입력 · 220자 이내</small></span><textarea name="context" data-custom-field maxlength="220" placeholder="예: 발표 시간이 짧고 모둠별 준비 속도가 달라요.">${escapeHtml(form.context)}</textarea></label>
+      </div></details>
+      <div class="privacy-card"><span class="privacy-lock">▣</span><p>실제 학생 이름, 명단, 상담 기록, 연락처 등은 입력하지 마세요. 파일 업로드는 제공하지 않으며, 가상 인물과 수업 상황만 사용합니다.</p></div>
+      ${errors.length ? `<div class="builder-errors" role="alert"><b>시나리오를 만들 수 없습니다</b><ul>${errors.map((error) => `<li>${escapeHtml(error)}</li>`).join("")}</ul></div>` : ""}
+      <div class="builder-actions"><button class="back-button" data-action="customVault">나의 시나리오 보관함</button><button class="enter-class" data-action="generateCustom">교실 시뮬레이션 만들기　→</button></div>
+    </section><aside class="builder-side"><span class="side-kicker">이번 시나리오 생성 방식</span><h2>AI 없이, 준비된<br>이야기 조각으로</h2><p>선택한 교과·활동·상황에 맞는 가상 장면과 분기를 규칙 기반 템플릿으로 구성합니다.</p><ol><li>수업 목표와 활동 방식 반영</li><li>상황별 사건·대응·후속 장면 연결</li><li>시작·종료·장면 연결 검사 후 플레이</li></ol><div class="side-bottom">생성된 뒤에는 기존 게임처럼 직접 교실을 살펴보고 선택합니다.</div></aside></div></section>`;
+}
+
+export function renderCustomPreview(app, scenario, saved = false, saveError = false) {
+  const context = scenario.customContext;
+  const issueNames = context.situations.map((id) => ISSUE_OPTIONS.find((item) => item.id === id)?.label || id);
+  app.innerHTML = `<section class="screen selection-screen custom-preview-screen"><header class="selection-top"><button class="back-button" data-action="customBuilder">← 설정으로 돌아가기</button><span class="selection-label">나만의 교실 · 생성 결과 미리보기</span></header>
+    <h1 class="selection-title">${escapeHtml(scenario.title)}</h1><p class="selection-desc">아래 설정과 범주를 확인한 뒤 플레이하세요. 전체 분기와 결말은 공개하지 않습니다.</p>
+    <div class="preview-layout"><article class="custom-preview-paper"><span class="journal-stamp">규칙·템플릿 기반 생성 · AI 미사용</span><dl class="custom-summary"><div><dt>학교·학년</dt><dd>${escapeHtml(context.schoolLevel)} ${escapeHtml(context.grade)}학년</dd></div><div><dt>교과·주제</dt><dd>${escapeHtml(context.subject)} · ${escapeHtml(context.topic)}</dd></div><div><dt>수업 목표</dt><dd>${escapeHtml(context.objective)}</dd></div><div><dt>시간·활동</dt><dd>${context.duration}분 · ${escapeHtml(ACTIVITY_OPTIONS.find((item) => item.id === context.activity)?.label || context.activity)}</dd></div></dl>
+      <section class="journal-section"><h2>이번 교실에서 다룰 상황</h2><div class="situation-chips">${issueNames.map((name) => `<span>${escapeHtml(name)}</span>`).join("")}</div></section>
+      ${context.context ? `<section class="journal-section"><h2>추가 메모</h2><p>${escapeHtml(context.context)}</p></section>` : ""}
+      <div class="safety-note">등장인물과 수업 반응은 모두 가상입니다. 수업 중 실제 학생의 행동을 예측하거나 교육적 효과를 보장하지 않습니다.</div>
+      ${saveError ? `<p class="save-error" role="alert">브라우저에 저장하지 못했습니다. 저장 공간을 확인하거나 저장 없이 플레이할 수 있습니다.</p>` : saved ? `<p class="save-success">나의 시나리오 보관함에 저장했습니다.</p>` : ""}
+      <div class="journal-actions custom-preview-actions"><button class="primary" data-action="playCustom">이 설정으로 플레이　→</button>${saved ? `<span class="save-success">보관함에 저장됨</span>` : `<button data-action="saveCustom">나의 시나리오에 저장</button>`}<button data-action="editCustom">설정 수정</button><button data-action="generateCustom">다른 시나리오 만들기</button></div>
+    </article><aside class="preview-aside"><b>플레이 안내</b><p>${Object.keys(scenario.scenes).length}개 장면으로 구성되어 있으며, 선택에 따라 경험하는 사건과 순서가 달라집니다.</p><p>기본 그래픽과 기존 5학년 2반 캐릭터를 사용합니다. 실제 학생 정보나 외부 AI API는 사용하지 않습니다.</p><span>검증 완료 · 시작과 종료 경로 확인</span></aside></div></section>`;
+}
+
+export function renderCustomVault(app, savedScenarios = []) {
+  app.innerHTML = `<section class="screen selection-screen custom-vault-screen"><header class="selection-top"><button class="back-button" data-action="customBuilder">← 나만의 교실</button><span class="selection-label">이 기기에만 저장됩니다</span></header><h1 class="selection-title">나의 시나리오 보관함</h1><p class="selection-desc">직접 저장한 시나리오만 이 목록에 있습니다. 기본 콘텐츠는 여기서 삭제되지 않습니다.</p>
+    ${savedScenarios.length ? `<div class="vault-list">${savedScenarios.map((entry) => `<article class="vault-entry"><div><span class="journal-stamp">${escapeHtml(entry.scenario.customContext.subject)} · ${entry.scenario.customContext.grade}학년</span><h2>${escapeHtml(entry.scenario.title)}</h2><p>${escapeHtml(entry.scenario.description)}</p><small>저장 ${escapeHtml(entry.savedAt || "이 기기")}</small></div><div class="vault-actions"><button data-vault-action="play" data-scenario-id="${escapeHtml(entry.scenario.id)}">플레이</button><button data-vault-action="edit" data-scenario-id="${escapeHtml(entry.scenario.id)}">설정으로 복사</button><button data-vault-action="duplicate" data-scenario-id="${escapeHtml(entry.scenario.id)}">복제</button><button data-vault-action="delete" data-scenario-id="${escapeHtml(entry.scenario.id)}">삭제</button></div></article>`).join("")}</div>` : `<div class="vault-empty"><span>✦</span><h2>아직 저장한 시나리오가 없어요</h2><p>먼저 수업 조건을 설정하고 시뮬레이션을 만든 뒤<br>미리보기에서 직접 저장할 수 있습니다.</p><button class="enter-class" data-action="customBuilder">새 시나리오 만들기</button></div>`}
+    <div class="journal-actions"><button class="primary" data-action="customBuilder">새 시나리오 만들기</button><button data-action="home">첫 화면으로</button></div></section>`;
+}
+
+export function renderCustomDeleteConfirm(root, title) {
+  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="deleteCustomTitle"><div class="pause-panel"><h2 id="deleteCustomTitle">이 시나리오를 삭제할까요?</h2><p>‘${escapeHtml(title)}’와 해당 시나리오의 저장 기록이 삭제됩니다.<br>기본 시나리오에는 영향을 주지 않습니다.</p><div class="pause-buttons"><button data-action="confirmDeleteCustom">삭제하기</button><button data-action="cancelDeleteCustom">취소</button></div></div></div>`;
 }
 
 export function renderTimeTransition(root, message, time, background = "after-school") {

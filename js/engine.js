@@ -4,6 +4,22 @@ import { EXTRA_SCENARIOS } from "./scenarios-extra.js";
 
 export const SCENARIOS = [STORY, ...EXTRA_SCENARIOS];
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenario]));
+export function registerScenario(scenario) {
+  if (!scenario?.id) return { ok: false, errors: ["시나리오 ID가 없습니다."] };
+  const errors = validateStory(scenario);
+  if (errors.length) return { ok: false, errors };
+  SCENARIO_BY_ID[scenario.id] = scenario;
+  if (!SCENARIOS.some((item) => item.id === scenario.id)) SCENARIOS.push(scenario);
+  return { ok: true, scenario };
+}
+export function unregisterCustomScenario(scenarioId) {
+  const scenario = SCENARIO_BY_ID[scenarioId];
+  if (!scenario?.custom) return false;
+  delete SCENARIO_BY_ID[scenarioId];
+  const index = SCENARIOS.findIndex((item) => item.id === scenarioId);
+  if (index >= 0) SCENARIOS.splice(index, 1);
+  return true;
+}
 export function getScenario(stateOrId = "day-one-classroom") {
   const id = typeof stateOrId === "string" ? stateOrId : stateOrId?.scenarioId || "day-one-classroom";
   return SCENARIO_BY_ID[id] || STORY;
@@ -137,6 +153,9 @@ function finishGame(state) {
 
 export function validateStory(story = STORY) {
   const errors = [];
+  if (!story || typeof story !== "object" || !story.scenes || typeof story.scenes !== "object") return ["시나리오 장면 자료가 올바르지 않습니다."];
+  if (!story.id || !story.title || !story.mode || !story.description) errors.push("시나리오 기본 정보(ID·제목·모드·설명)가 빠져 있습니다");
+  if (!Number.isFinite(story.startTime)) errors.push("시작 시간이 올바르지 않습니다");
   if (!story.scenes[story.start]) errors.push(`시작 장면 없음: ${story.start}`);
   if (!story.scenes[story.safeEnding]) errors.push(`안전한 마무리 장면이 없습니다: ${story.safeEnding}`);
   for (const scene of Object.values(story.scenes)) {
@@ -176,6 +195,22 @@ export function validateStory(story = STORY) {
     }
   }
   for (const id of Object.keys(story.scenes)) if (!visited.has(id)) errors.push(`시작점에서 도달할 수 없는 장면: ${id}`);
+  const visiting = new Set();
+  const visitedForCycle = new Set();
+  const visit = (id) => {
+    if (id === "journal" || !story.scenes[id]) return;
+    if (visiting.has(id)) { errors.push(`무한 반복 가능성이 있는 분기: ${id}`); return; }
+    if (visitedForCycle.has(id)) return;
+    visiting.add(id);
+    const scene = story.scenes[id];
+    const routes = scene.freeExplore || scene.investigation
+      ? scene.exitRoutes || scene.investigation?.exitRoutes || []
+      : (scene.choices || []).flatMap((choice) => normalizeRoutes(choice.next));
+    for (const route of routes) visit(route.id);
+    visiting.delete(id);
+    visitedForCycle.add(id);
+  };
+  visit(story.start);
   const canEnd = (id, seen = new Set()) => {
     if (id === "journal") return true;
     if (seen.has(id) || !story.scenes[id]) return false;
@@ -201,7 +236,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
   const state = {
     scenarioId: scenario.id,
     mode,
-    modeName: mode === "day" ? "교사의 하루" : mode === "lab" ? "교실 의사결정 실험실" : "수업 리허설",
+    modeName: mode === "day" ? "교사의 하루" : mode === "lab" ? "교실 의사결정 실험실" : mode === "custom" ? "나만의 교실" : "수업 리허설",
     sceneId: scenario.start,
     phase: "choice",
     elapsedMinutes: 0,
@@ -213,6 +248,8 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     runId: `${scenario.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sceneSnapshots: {},
     setup: {},
+    customContext: scenario.customContext || null,
+    customGenerationMethod: scenario.generationMethod || null,
     designLog: [],
     explorationUsed: [],
     interactionTarget: null,
@@ -449,7 +486,13 @@ export function replayAtScene(state, sceneId) {
   restored.ended = false;
   restored.phase = "choice";
   restored.journalNote = state.journalNote || "";
-  restored.previousRun = state.previousRun || null;
+  restored.previousRun = {
+    runId: state.runId,
+    scenarioId: state.scenarioId,
+    decisions: state.history.filter((event) => event.type === "choice").map((event) => ({ sceneId: event.sceneId, choice: event.choice, result: event.result })),
+  };
+  const arrival = restored.history.filter((event) => event.sceneId === sceneId && event.type === "scene").at(-1);
+  restored.history = arrival ? [arrival] : [];
   restored.history.push({ id: `event-${restored.history.length + 1}`, time: getCurrentTime(restored), sceneId, scene: getScenario(restored).scenes[sceneId].period, type: "replay", speaker: "교사", choice: "이 장면부터 다시 살펴봄", result: "이전 선택 뒤의 장면 상태에서 다시 시작했습니다.", cost: 0, students: [] });
   return { ok: true, state: restored };
 }

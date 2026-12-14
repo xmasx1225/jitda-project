@@ -7,14 +7,19 @@ import {
   getScenario,
   replayAtScene,
   SCENARIOS,
+  registerScenario,
+  unregisterCustomScenario,
   selectChoice,
   selectHotspot,
-  validateStory,
   validateAllScenarios,
 } from "./js/engine.js";
 import {
   renderCast,
   renderClearRunsConfirm,
+  renderCustomDeleteConfirm,
+  renderCustomBuilder,
+  renderCustomPreview,
+  renderCustomVault,
   renderGame,
   renderGuide,
   renderJournal,
@@ -26,22 +31,37 @@ import {
   revealDialogueText,
   isTypingDialogue,
 } from "./js/ui.js";
+import { DEFAULT_CUSTOM_FORM, generateCustomScenario, ISSUE_OPTIONS, validateCustomScenario } from "./js/custom-scenario.js";
 
 const app = document.querySelector("#app");
 const overlayRoot = document.querySelector("#overlayRoot");
-const validationErrors = Object.values(validateAllScenarios()).flat();
+let validationErrors = [];
 let game = null;
 let selectedMode = "day";
 let selectedScenarioId = "day-one-classroom";
+let customForm = { ...DEFAULT_CUSTOM_FORM, situations: [...DEFAULT_CUSTOM_FORM.situations] };
+let customVariant = 0;
+let customPreview = null;
+let customPreviewSaved = false;
+let customPreviewSaveError = false;
+let customBuilderErrors = [];
+let pendingDeleteScenario = null;
+let situationsTouched = false;
 let paused = false;
 let overlayKind = null;
 let settingsReturn = "title";
 let preferences = loadPreferences();
 let audioContext = null;
 const savedRunIds = new Set();
+const completedRuns = new Set();
+const lastSessionRuns = new Map();
+let customLibrary = [];
 
 function getSavedRuns() {
-  try { return JSON.parse(localStorage.getItem("classroom-v04-runs") || "[]"); }
+  try {
+    const runs = JSON.parse(localStorage.getItem("classroom-v04-runs") || "[]");
+    return Array.isArray(runs) ? runs.filter((run) => run && typeof run.scenarioId === "string" && typeof run.runId === "string") : [];
+  }
   catch { return []; }
 }
 
@@ -50,10 +70,41 @@ function saveRuns(runs) {
   catch { return false; }
 }
 
+function getSavedNoteCount() {
+  try { return Object.keys(localStorage).filter((key) => key.startsWith("classroom-v05-note-") || key.startsWith("classroom-v04-note-") || key === "classroom-v03-reflection").length; }
+  catch { return 0; }
+}
+
+function readCustomLibrary() {
+  try {
+    const value = JSON.parse(localStorage.getItem("classroom-v05-custom-scenarios") || "[]");
+    return Array.isArray(value) ? value.filter((item) => item?.scenario && item?.config) : [];
+  } catch { return []; }
+}
+
+function persistCustomLibrary(library) {
+  try {
+    localStorage.setItem("classroom-v05-custom-scenarios", JSON.stringify(library.slice(0, 30)));
+    customLibrary = library.slice(0, 30);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function restoreCustomLibrary() {
+  customLibrary = [];
+  for (const entry of readCustomLibrary()) {
+    if (validateCustomScenario(entry.scenario).length) continue;
+    const result = registerScenario(entry.scenario);
+    if (result.ok) customLibrary.push(entry);
+  }
+}
+
 function renderCurrentGame() {
   if (!game) return;
   renderGame(app, game);
-  if (!game.ended || savedRunIds.has(game.runId)) return;
+  if (!game.ended || completedRuns.has(game.runId)) return;
   const scenario = getScenario(game);
   const runs = getSavedRuns();
   const previous = runs.find((run) => run.scenarioId === scenario.id);
@@ -70,20 +121,149 @@ function renderCurrentGame() {
     flags: { ...game.flags },
   };
   game.previousRun = previous || null;
-  runs.unshift(record);
-  saveRuns(runs);
-  savedRunIds.add(game.runId);
+  if (preferences.saveRuns) {
+    const saved = saveRuns([record, ...runs]);
+    game.runSaved = saved;
+    game.runSaveMessage = saved ? "이 플레이 기록을 이 기기에 저장했습니다." : "브라우저 저장 공간을 사용할 수 없어 플레이 기록을 저장하지 못했습니다.";
+    if (saved) lastSessionRuns.set(scenario.id, record);
+  } else {
+    game.runSaved = false;
+    game.runSaveMessage = "플레이 기록 저장이 꺼져 있어 이번 기록은 보관하지 않았습니다.";
+    lastSessionRuns.set(scenario.id, record);
+  }
+  completedRuns.add(game.runId);
   renderJournal(app, game);
+}
+
+function readCustomForm() {
+  const field = (name) => app.querySelector(`[name="${name}"]`);
+  const value = (name, fallback) => field(name)?.value ?? fallback;
+  customForm = {
+    ...customForm,
+    schoolLevel: value("schoolLevel", customForm.schoolLevel),
+    grade: value("grade", customForm.grade),
+    subject: value("subject", customForm.subject),
+    title: value("title", customForm.title),
+    topic: value("topic", customForm.topic),
+    objective: value("objective", customForm.objective),
+    duration: value("duration", customForm.duration),
+    activity: value("activity", customForm.activity),
+    situations: [...app.querySelectorAll('[name="situations"]:checked')].map((input) => input.value),
+    context: value("context", customForm.context),
+  };
+  if (!customForm.situations.length && !situationsTouched) customForm.situations = [...DEFAULT_CUSTOM_FORM.situations];
+  return customForm;
+}
+
+function openCustomBuilder(form = customForm, errors = []) {
+  if (customPreview && !customPreviewSaved) unregisterCustomScenario(customPreview.id);
+  customForm = { ...form, situations: [...(form.situations || [])] };
+  customBuilderErrors = errors;
+  situationsTouched = false;
+  customPreview = null;
+  renderCustomBuilder(app, customForm, customBuilderErrors);
+}
+
+function generateCustomPreview() {
+  const config = readCustomForm();
+  if (!config.situations.length) {
+    customBuilderErrors = ["경험하고 싶은 상황을 하나 이상 선택해 주세요."];
+    renderCustomBuilder(app, config, customBuilderErrors);
+    return;
+  }
+  if (config.situations.length > 2) {
+    customBuilderErrors = ["한 번의 플레이에서는 상황을 최대 2개까지 선택할 수 있습니다."];
+    renderCustomBuilder(app, config, customBuilderErrors);
+    return;
+  }
+  if (customPreview && !customPreviewSaved) unregisterCustomScenario(customPreview.id);
+  const generated = generateCustomScenario(config, customVariant++);
+  const validationErrors = validateCustomScenario(generated.scenario);
+  if (validationErrors.length) {
+    customBuilderErrors = validationErrors;
+    renderCustomBuilder(app, config, validationErrors);
+    return;
+  }
+  const registered = registerScenario(generated.scenario);
+  if (!registered.ok) {
+    customBuilderErrors = registered.errors;
+    renderCustomBuilder(app, config, registered.errors);
+    return;
+  }
+  customPreview = generated.scenario;
+  customForm = generated.config;
+  customPreviewSaved = false;
+  customPreviewSaveError = false;
+  selectedScenarioId = generated.scenario.id;
+  selectedMode = "custom";
+  renderCustomPreview(app, customPreview, false, false);
+}
+
+function saveCustomPreview() {
+  if (!customPreview) return;
+  const existing = customLibrary.filter((entry) => entry.scenario.id !== customPreview.id);
+  if (existing.length >= 30) {
+    customPreviewSaveError = true;
+    renderCustomPreview(app, customPreview, false, true);
+    return;
+  }
+  const entry = { scenario: customPreview, config: customForm, savedAt: new Date().toLocaleDateString("ko-KR") };
+  const saved = persistCustomLibrary([entry, ...existing]);
+  customPreviewSaved = saved;
+  customPreviewSaveError = !saved;
+  renderCustomPreview(app, customPreview, saved, !saved);
+}
+
+function loadCustomFormFromConfig(config) {
+  customForm = {
+    schoolLevel: config.schoolLevel || "초등학교",
+    grade: config.grade || "5",
+    subject: config.subject || "사회",
+    title: config.title || "",
+    topic: config.topic || "",
+    objective: config.objective || "",
+    duration: String(config.duration || 40),
+    activity: config.activity || "group",
+    situations: [...(config.situations || [])],
+    context: config.context || "",
+  };
+  customPreview = null;
+  customPreviewSaved = false;
+  selectedMode = "custom";
+  renderCustomBuilder(app, customForm, []);
+}
+
+function deleteCustomScenario(scenarioId) {
+  const entry = customLibrary.find((item) => item.scenario.id === scenarioId);
+  if (!entry) return;
+  const nextLibrary = customLibrary.filter((item) => item.scenario.id !== scenarioId);
+  const nextRuns = getSavedRuns().filter((run) => run.scenarioId !== scenarioId);
+  const runsSaved = saveRuns(nextRuns);
+  const librarySaved = persistCustomLibrary(nextLibrary);
+  if (!librarySaved) {
+    clearOverlay();
+    renderCustomVault(app, customLibrary);
+    app.insertAdjacentHTML("afterbegin", `<p class="save-error">브라우저 저장 공간이 제한되어 시나리오를 삭제하지 못했습니다.</p>`);
+    return;
+  }
+  unregisterCustomScenario(scenarioId);
+  lastSessionRuns.delete(scenarioId);
+  let noteRemoved = true;
+  try { localStorage.removeItem(`classroom-v05-note-${scenarioId}`); } catch { noteRemoved = false; }
+  overlayRoot.innerHTML = "";
+  overlayKind = null;
+  renderCustomVault(app, customLibrary);
+  if (!runsSaved || !noteRemoved) app.insertAdjacentHTML("afterbegin", `<p class="save-error">일부 기록이나 메모를 삭제하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.</p>`);
 }
 
 function loadPreferences() {
   try {
-    return { sound: false, volume: 25, reduceMotion: false, ...JSON.parse(localStorage.getItem("classroom-v03-settings") || "{}") };
-  } catch { return { sound: false, volume: 25, reduceMotion: false }; }
+    return { sound: false, volume: 25, reduceMotion: false, saveRuns: false, ...JSON.parse(localStorage.getItem("classroom-v03-settings") || "{}") };
+  } catch { return { sound: false, volume: 25, reduceMotion: false, saveRuns: false }; }
 }
 
 function savePreferences() {
-  localStorage.setItem("classroom-v03-settings", JSON.stringify(preferences));
+  try { localStorage.setItem("classroom-v03-settings", JSON.stringify(preferences)); } catch { /* 설정 저장이 막혀도 화면 설정은 현재 플레이에 적용됩니다. */ }
   document.body.classList.toggle("reduce-motion", preferences.reduceMotion);
 }
 
@@ -114,7 +294,7 @@ function showSettings() {
 }
 
 function confirmClearRuns() {
-  if (!getSavedRuns().length) {
+  if (!getSavedRuns().length && !getSavedNoteCount()) {
     overlayKind = "clear-runs-empty";
     overlayRoot.innerHTML = `<div class="veil" role="dialog" aria-modal="true"><div class="pause-panel"><h2>저장된 기록이 없습니다</h2><p>완료한 플레이가 생기면 이 기기에 기록이 저장됩니다.</p><div class="pause-buttons"><button data-action="cancelClearRuns">닫기</button></div></div></div>`;
     return;
@@ -124,18 +304,22 @@ function confirmClearRuns() {
 }
 
 function clearSavedRuns() {
-  saveRuns([]);
+  const runsCleared = saveRuns([]);
+  let notesCleared = true;
   try {
     for (const key of Object.keys(localStorage)) {
-      if (key.startsWith("classroom-v04-note-") || key === "classroom-v03-reflection") localStorage.removeItem(key);
+      if (key.startsWith("classroom-v05-note-") || key.startsWith("classroom-v04-note-") || key === "classroom-v03-reflection") localStorage.removeItem(key);
     }
-  } catch { /* 기록 저장소를 사용할 수 없어도 나머지 게임 기능은 유지됩니다. */ }
+  } catch { notesCleared = false; }
+  lastSessionRuns.clear();
+  if (game) game.previousRun = null;
+  if (game) game.runSaveMessage = runsCleared && notesCleared ? "저장한 플레이 기록과 성찰 메모를 지웠습니다." : "브라우저 저장 기능이 제한되어 일부 내용을 지우지 못했습니다.";
   if (game && overlayKind === "clear-runs-confirm") {
     overlayKind = "settings";
     renderSettings(overlayRoot, preferences);
   } else {
     clearOverlay();
-    renderTitle(app, getSavedRuns());
+    renderTitle(app, getSavedRuns(), getSavedNoteCount());
   }
 }
 
@@ -189,8 +373,9 @@ function resetAndStart() {
   const scenario = getScenario(selectedScenarioId);
   selectedMode = scenario.mode;
   game = beginGame(selectedMode, selectedScenarioId);
-  game.previousRun = getSavedRuns().find((run) => run.scenarioId === selectedScenarioId) || null;
-  try { game.journalNote = localStorage.getItem(`classroom-v04-note-${selectedScenarioId}`) || localStorage.getItem("classroom-v03-reflection") || ""; } catch { game.journalNote = ""; }
+  game.previousRun = lastSessionRuns.get(selectedScenarioId) || getSavedRuns().find((run) => run.scenarioId === selectedScenarioId) || null;
+  try { game.journalNote = localStorage.getItem(`classroom-v05-note-${selectedScenarioId}`) || ""; game.journalNoteSaved = true; }
+  catch { game.journalNote = ""; game.journalNoteSaved = false; }
   renderCurrentGame();
 }
 
@@ -198,7 +383,7 @@ function goHome() {
   paused = false;
   game = null;
   clearOverlay();
-  renderTitle(app, getSavedRuns());
+  renderTitle(app, getSavedRuns(), getSavedNoteCount());
 }
 
 function onMainAction(action) {
@@ -216,6 +401,14 @@ function onMainAction(action) {
     case "replay": resetAndStart(); break;
     case "print": window.print(); break;
     case "clearRuns": confirmClearRuns(); break;
+    case "customBuilder": openCustomBuilder(); break;
+    case "customVault": renderCustomVault(app, customLibrary); break;
+    case "generateCustom": generateCustomPreview(); break;
+    case "saveCustom": saveCustomPreview(); break;
+    case "playCustom": if (customPreview) { selectedScenarioId = customPreview.id; selectedMode = "custom"; resetAndStart(); } break;
+    case "editCustom": if (customPreview) loadCustomFormFromConfig(customPreview.customContext); break;
+    case "duplicateCustom": if (customPreview) loadCustomFormFromConfig(customPreview.customContext); break;
+    case "createCustom": openCustomBuilder(); break;
   }
 }
 
@@ -237,6 +430,21 @@ app.addEventListener("click", (event) => {
     selectedScenarioId = scenarioButton.dataset.scenario;
     selectedMode = getScenario(selectedScenarioId).mode;
     renderSelection(app, selectedMode, selectedScenarioId, getSavedRuns());
+    return;
+  }
+  const vaultAction = event.target.closest("[data-vault-action]");
+  if (vaultAction) {
+    const scenarioId = vaultAction.dataset.scenarioId;
+    const entry = customLibrary.find((item) => item.scenario.id === scenarioId);
+    if (!entry) return;
+    const action = vaultAction.dataset.vaultAction;
+    if (action === "play") { selectedScenarioId = scenarioId; selectedMode = "custom"; resetAndStart(); }
+    else if (action === "edit" || action === "duplicate") loadCustomFormFromConfig(entry.config);
+    else if (action === "delete") {
+      pendingDeleteScenario = scenarioId;
+      overlayKind = "delete-custom";
+      renderCustomDeleteConfirm(overlayRoot, entry.scenario.title);
+    }
     return;
   }
   if (paused) return;
@@ -290,13 +498,31 @@ overlayRoot.addEventListener("click", (event) => {
     case "clearRuns": confirmClearRuns(); break;
     case "confirmClearRuns": clearSavedRuns(); break;
     case "cancelClearRuns": clearOverlay(); break;
+    case "confirmDeleteCustom": if (pendingDeleteScenario) deleteCustomScenario(pendingDeleteScenario); pendingDeleteScenario = null; break;
+    case "cancelDeleteCustom": pendingDeleteScenario = null; clearOverlay(); break;
   }
 });
 
-  app.addEventListener("input", (event) => {
+app.addEventListener("input", (event) => {
   if (event.target.matches("[data-journal-note]") && game) {
     game.journalNote = event.target.value;
-    try { localStorage.setItem(`classroom-v04-note-${game.scenarioId}`, game.journalNote); } catch { /* 저장이 막혀도 현재 화면에는 남습니다. */ }
+    try { localStorage.setItem(`classroom-v05-note-${game.scenarioId}`, game.journalNote); game.journalNoteSaved = true; }
+    catch { game.journalNoteSaved = false; }
+    const noteStatus = app.querySelector(".note-storage-status");
+    if (noteStatus) noteStatus.textContent = game.journalNoteSaved ? "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다." : "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다.";
+  }
+});
+
+app.addEventListener("change", (event) => {
+  if (!event.target.matches('[name="situations"]')) return;
+  const selected = [...app.querySelectorAll('[name="situations"]:checked')];
+  if (selected.length > 2) {
+    event.target.checked = false;
+    const hint = app.querySelector("[data-issue-hint]");
+    if (hint) hint.textContent = "한 번의 플레이에서는 상황을 최대 2개까지 고를 수 있어요.";
+  } else {
+    const hint = app.querySelector("[data-issue-hint]");
+    if (hint) hint.textContent = "상황을 1~2개 고르면 해당 사건과 후속 장면이 포함됩니다.";
   }
 });
 
@@ -328,9 +554,11 @@ document.addEventListener("keydown", (event) => {
 });
 
 savePreferences();
+restoreCustomLibrary();
+validationErrors = Object.values(validateAllScenarios()).flat();
 
 if (validationErrors.length) {
   app.innerHTML = `<section class="screen journal-screen"><article class="journal"><h1 class="journal-title">이야기 연결을 확인해 주세요</h1><p>${validationErrors.map((error) => `<br>${error}`).join("")}</p></article></section>`;
 } else {
-  renderTitle(app, getSavedRuns());
+  renderTitle(app, getSavedRuns(), getSavedNoteCount());
 }
