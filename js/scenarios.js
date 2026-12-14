@@ -46,7 +46,7 @@ export const STORY = {
     },
     "break.open": {
       id: "break.open", place: "교실", period: "쉬는 시간", time: "오전 9:30", background: "classroom-recess", cast: ["sora", "doyun", "jiwoo", "yuchan"], speaker: "teacher", freeExplore: true,
-      text: "쉬는 시간 10분. 소라는 그림을 정리하고, 도윤은 모둠 결과를 보고 있다. 교탁에는 다음 수업 자료가 놓여 있다.", inner: "누구와 이야기하고 무엇을 확인할지, 남은 시간을 생각해 먼저 정해보자.",
+      text: "수업 사이 잠깐의 쉬는 시간. 소라는 그림을 정리하고, 도윤은 모둠 결과를 보고 있다. 교탁에는 다음 수업 자료가 놓여 있다.", inner: "누구와 이야기하고 무엇을 확인할지, 남은 시간을 생각해 먼저 정해보자.",
       exitRoutes: [
         { when: { anyFlags: ["soraHeard", "soraDrawing"] }, id: "second.sora" },
         { when: { flag: "doyunSupported" }, id: "second.doyun" },

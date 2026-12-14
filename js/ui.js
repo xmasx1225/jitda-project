@@ -149,28 +149,28 @@ function findTargetInteractions(state, target) {
 function getSpeakerName(id) { return id === "teacher" ? "교사의 독백" : studentById(id)?.name || "교실의 반응"; }
 
 const SCENE_STAGING = {
-  "lesson.opening": { minjae: [15, 7, .68], sora: [32, 10, .82], jiwoo: [49, 7, .7], harin: [66, 12, .85], doyun: [81, 8, .72], narae: [91, 11, .8] },
-  "lesson.reteach": { harin: [50, 11, 1.04], sora: [33, 8, .72], minjae: [69, 7, .68] },
-  "lesson.sora-noticed": { sora: [48, 11, 1.08], jiwoo: [29, 8, .7], harin: [73, 7, .68] },
-  "lesson.doyun-materials": { doyun: [50, 10, 1.02], yuchan: [69, 7, .72], sora: [28, 7, .67] },
-  "break.open": { sora: [26, 7, .72], doyun: [66, 8, .76], jiwoo: [46, 12, .84], yuchan: [83, 7, .7] },
-  "second.sora": { sora: [50, 12, 1.08], jiwoo: [69, 8, .72], harin: [29, 7, .7], minjae: [84, 7, .68] },
-  "second.doyun": { doyun: [50, 12, 1.08], yuchan: [29, 7, .7], narae: [72, 8, .76] },
-  "second.class": { harin: [50, 12, 1], minjae: [28, 8, .72], jiwoo: [72, 8, .72], narae: [86, 7, .68] },
-  "incident.observation-question": { yuchan: [50, 12, 1.08], sora: [32, 8, .76], jiwoo: [72, 7, .7] },
-  "incident.doyun-materials": { narae: [50, 12, 1.04], doyun: [32, 8, .76], yuchan: [72, 7, .7] },
-  "incident.doyun-collab": { doyun: [50, 12, 1], narae: [31, 8, .72], yuchan: [71, 7, .7] },
-  "incident.class-sharing": { minjae: [50, 12, 1.02], harin: [28, 8, .72], narae: [72, 7, .7], sora: [86, 7, .65] },
-  "incident.sora-followup": { sora: [53, 12, 1.08], jiwoo: [28, 8, .72] },
-  "incident.doyun-followup": { doyun: [51, 12, 1.08], narae: [29, 8, .74] },
-  "closing.shared": { sora: [33, 9, .8], yuchan: [55, 8, .74], harin: [75, 7, .7] },
-  "closing.sora": { sora: [53, 10, .9], jiwoo: [29, 7, .7] },
-  "closing.doyun": { doyun: [32, 8, .76], narae: [54, 11, .9], yuchan: [74, 7, .7] },
+  "lesson.opening": { minjae: [24, 17, .62], sora: [33, 7, .8], jiwoo: [43, 13, .68], harin: [67, 7, .82], doyun: [76, 17, .62], narae: [85, 10, .73] },
+  "lesson.reteach": { harin: [53, 5, .92], sora: [32, 17, .62], minjae: [70, 18, .6] },
+  "lesson.sora-noticed": { sora: [49, 5, .96], jiwoo: [34, 17, .62], harin: [66, 18, .61] },
+  "lesson.doyun-materials": { doyun: [51, 5, .94], yuchan: [67, 16, .65], sora: [31, 18, .6] },
+  "break.open": { sora: [27, 14, .68], doyun: [68, 8, .79], jiwoo: [49, 18, .62], yuchan: [84, 12, .69] },
+  "second.sora": { sora: [50, 5, .98], jiwoo: [69, 16, .64], harin: [31, 18, .61], minjae: [83, 17, .6] },
+  "second.doyun": { doyun: [51, 5, .96], yuchan: [31, 17, .62], narae: [72, 9, .76] },
+  "second.class": { harin: [49, 6, .9], minjae: [28, 18, .61], jiwoo: [70, 18, .61], narae: [86, 16, .62] },
+  "incident.observation-question": { yuchan: [51, 5, .96], sora: [31, 17, .62], jiwoo: [71, 18, .61] },
+  "incident.doyun-materials": { narae: [51, 5, .94], doyun: [32, 17, .63], yuchan: [71, 18, .61] },
+  "incident.doyun-collab": { doyun: [50, 5, .91], narae: [32, 17, .62], yuchan: [71, 18, .6] },
+  "incident.class-sharing": { minjae: [51, 5, .93], harin: [28, 17, .62], narae: [72, 18, .6], sora: [85, 17, .6] },
+  "incident.sora-followup": { sora: [52, 5, .96], jiwoo: [29, 17, .62] },
+  "incident.doyun-followup": { doyun: [51, 5, .96], narae: [29, 17, .62] },
+  "closing.shared": { sora: [33, 7, .8], yuchan: [55, 13, .71], harin: [76, 17, .62] },
+  "closing.sora": { sora: [52, 5, .94], jiwoo: [29, 17, .62] },
+  "closing.doyun": { doyun: [32, 17, .62], narae: [53, 5, .91], yuchan: [75, 17, .61] },
 };
 
 function stagePosition(scene, state, student, index) {
   const layout = SCENE_STAGING[scene.id] || {};
-  const fallback = [15 + (index * 70 / Math.max(1, scene.cast.length - 1)), 7 + (index % 2) * 4, .72 + (index % 2) * .07];
+  const fallback = [24 + (index * 52 / Math.max(1, scene.cast.length - 1)), 16 - (index % 2) * 7, .62 + (index % 2) * .13];
   let [x, bottom, scale] = layout[student.id] || fallback;
   const focus = state.phase === "reaction" ? state.lastReaction?.focus : scene.speaker;
   if (focus === student.id && !layout[student.id]) [x, bottom, scale] = [50, 11, 1.04];
@@ -191,11 +191,10 @@ function renderCharacters(scene, state, reacting) {
     const expression = emotion === "tense" ? "worried" : emotion === "warm" ? "bright" : derivedExpression(student, studentState, isFocus);
     return `<div class="character expression-${expression} ${isFocus ? "speaking" : ""} ${reacting && isFocus ? "reacting" : ""} ${scene.freeExplore && state.interactionTarget && !isFocus ? "background-character" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--coat:${student.shirt};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}"><span class="speaker-tag ${isFocus ? "" : "hidden-tag"}">${student.name}</span>${spriteSvg(student, expression)}</div>`;
   }).join("");
-  const teacherIsFocus = scene.freeExplore && state.interactionTarget
-    ? state.interactionTarget === "teacherDesk"
-    : state.phase === "reaction" ? state.lastReaction?.focus === "teacher" : scene.speaker === "teacher";
-  const teacherX = teacherIsFocus ? 10 : 3;
-  return `${cast}<div class="character teacher-sprite ${teacherIsFocus ? "speaking teacher-in-focus" : "teacher-in-scene"}" style="--char-x:${teacherX}%;--char-bottom:2%;--char-scale:${teacherIsFocus ? 1.05 : .92};--char-depth:3;z-index:3">${teacherIsFocus ? `<span class="speaker-tag">선생님</span>` : ""}${teacherSvg()}</div>`;
+  const teacherIsFocus = state.phase === "reaction" && state.lastReaction?.focus === "teacher";
+  const teacherX = 8;
+  const teacherVisible = teacherIsFocus || (scene.freeExplore && state.interactionTarget === "teacherDesk");
+  return `${cast}${teacherIsFocus ? `<div class="character teacher-sprite speaking teacher-in-focus" style="--char-x:${teacherX}%;--char-bottom:2%;--char-scale:.82;--char-depth:2;z-index:2"><span class="speaker-tag">선생님</span>${teacherSvg()}</div>` : ""}`;
 }
 
 function hotspotMarkup(scene, state) {
@@ -233,13 +232,13 @@ function renderFreeControls(state, scene) {
   const bodyText = reaction?.text || scene.text;
   const thought = reaction?.thought || scene.inner;
   const firstVisit = !localStorage.getItem("classroom-v03-explore-intro");
-  const firstHint = firstVisit ? `<p class="first-explore-hint">처음 교실을 살펴보는 중이에요. 학생이나 칠판·책상·교탁·문에 마우스를 올린 뒤 눌러보세요.</p>` : "";
+  const firstHint = firstVisit ? `<p class="first-explore-hint">학생이나 교실 공간에 마우스를 올려 살펴보세요.</p>` : "";
   const interactionChoices = selected && options.length
     ? `<div class="choice-list interaction-options">${options.map((action) => `<button class="choice-button" data-interaction="${action.id}"><span class="choice-key">${action.cost}분</span>${action.label}</button>`).join("")}</div>`
-    : selected ? `<div class="interaction-empty">여기서 할 수 있는 행동은 다 살펴봤어요. 다른 곳을 눌러보거나 다음 교시로 이동하세요.</div>` : `<div class="explore-hint">교실 속 학생이나 책상·칠판·교탁·문을 눌러 행동을 골라보세요.</div>`;
-  return `<div class="dialogue-head free-head">${selected && studentById(selected) ? portraitMarkup(selected, derivedExpression(studentById(selected), state.students[selected], true)) : ""}<span class="speaker-name-block"><span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : "쉬는 시간"}</span><span class="speaker-kind">${selected ? "잠깐 이야기 나누기" : "교실을 살펴보는 중"}</span></span><span class="dialogue-rule"></span><span class="free-time-chip">남은 시간 ${state.freeRemaining}분</span>${reaction ? `<button class="skip-text" data-action="skipText" title="대사 전체 표시">대사 보기</button>` : ""}</div>
+    : selected ? `<div class="interaction-empty">이곳에서 할 행동을 살펴봤습니다.</div>` : firstVisit ? "" : `<div class="explore-hint">교실을 살펴보세요</div>`;
+  return `<div class="dialogue-head free-head">${selected && studentById(selected) ? portraitMarkup(selected, derivedExpression(studentById(selected), state.students[selected], true)) : selected ? portraitMarkup(selected) : ""}<span class="speaker-name-block"><span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : "쉬는 시간"}</span><span class="speaker-kind">${selected ? studentById(selected) ? "잠깐 이야기 나누기" : "교실 공간을 살펴봄" : "교실을 살펴보는 중"}</span></span><span class="dialogue-rule"></span>${reaction ? `<button class="skip-text" data-action="skipText" title="대사 전체 표시">대사 보기</button>` : ""}</div>
     <div class="dialogue-body"><p class="dialogue-text">${escapeHtml(bodyText)}</p>${thought ? `<p class="inner-thought">${escapeHtml(thought)}</p>` : ""}</div>${interactionChoices}
-    ${firstHint}<div class="reaction-controls"><span class="reaction-note">학생의 안전이 걱정되면 먼저 살펴봅니다.</span><button class="continue-button" data-action="advance">${state.freeRemaining ? "쉬는 시간 계속하기" : "쉬는 시간 마치기"}　→</button></div>`;
+    ${firstHint}<div class="reaction-controls"><span class="reaction-note">학생의 안전이 걱정되면 먼저 살펴봅니다.</span><button class="continue-button" data-action="advance">다음 교시로 이동　→</button></div>`;
 }
 
 function renderChoiceControls(state, scene) {
@@ -250,7 +249,7 @@ function renderChoiceControls(state, scene) {
     const focusName = studentById(focus)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[focus] || "교실");
     return `<div class="dialogue-head reaction-head">${isStudent ? portraitMarkup(focus, mood) : portraitMarkup(focus || "teacher")}<span class="speaker-name-block"><span class="dialogue-speaker">${escapeHtml(focusName)}</span><span class="speaker-kind">방금 선택한 뒤</span></span><span class="dialogue-rule"></span><button class="skip-text" data-action="skipText" title="대사 전체 표시">대사 보기</button></div>
       <div class="dialogue-body reaction-body"><p class="dialogue-text">${escapeHtml(state.lastReaction?.text || "교실의 다음 장면이 열립니다.")}</p></div>
-      <div class="reaction-footer"><p class="result-whisper">${escapeHtml(state.lastReaction?.thought || "이 선택은 이후 장면에도 이어집니다.")}</p><div class="reaction-controls"><span class="reaction-note">이야기는 가능한 한 갈래로 이어집니다.</span><button class="continue-button" data-action="advance">장면 이어보기　→</button></div></div>`;
+      <div class="reaction-footer"><p class="result-whisper">${escapeHtml(state.lastReaction?.thought || "잠시 교실의 반응을 살펴봅니다.")}</p><div class="reaction-controls"><span class="reaction-note">잠시 여운</span><button class="continue-button" data-action="advance">장면 이어보기　→</button></div></div>`;
   }
   const variant = scene.textVariants?.find((item) => {
     const condition = item.when || {};
@@ -273,7 +272,6 @@ export function renderGame(app, state) {
   if (!scene) return renderError(app, "현재 장면을 찾지 못했어요. 하루를 안전하게 마칠 수 있도록 일지로 이동합니다.");
   const reacting = state.phase === "reaction";
   const clock = getCurrentTime(state);
-  const speaker = reacting ? state.lastReaction?.focus : scene.speaker;
   const studentsMarkup = renderCharacters(scene, state, reacting);
   const interactions = scene.freeExplore ? hotspotMarkup(scene, state) : "";
   const dialogue = scene.freeExplore ? renderFreeControls(state, scene) : renderChoiceControls(state, scene);
@@ -282,14 +280,14 @@ export function renderGame(app, state) {
   const sceneImage = BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
   const timeJump = "";
   app.innerHTML = `<section class="screen game-screen phase-${scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${scene.freeExplore && state.interactionTarget ? "focus-selected" : ""}"><header class="game-topbar">
-    <div class="chapter-crumb"><small>${escapeHtml(state.modeName)} · ${escapeHtml(STORY.title)}</small><b>${escapeHtml(scene.period)}</b></div>
-    <div class="hud-center" aria-label="교실의 현재 상황"><div class="hud-piece time-piece"><span class="hud-icon">시각</span><span>${clock}</span></div><div class="hud-piece period-piece"><span class="hud-icon">일과</span><span>${escapeHtml(scene.period)}</span></div><div class="hud-piece"><span class="hud-icon">남은</span><span>${remainingTime(state)}</span></div><div class="hud-piece mood-piece"><span class="hud-icon">분위기</span><span class="room-mood">${moodText(state)}</span></div><div class="hud-piece"><span class="hud-icon">기운</span>${energyMarkup(state)}</div></div>
+    <div class="chapter-crumb"><small>${escapeHtml(STORY.title)}</small><b>${escapeHtml(scene.period)}</b></div>
+    <div class="hud-center" aria-label="교실의 현재 상황"><div class="hud-piece time-piece"><span class="hud-icon">시각</span><span>${clock}</span></div><div class="hud-piece remaining-piece"><span class="hud-icon">남은 활동</span><span>${remainingTime(state)}</span></div><div class="hud-piece energy-piece"><span class="hud-icon">기운</span>${energyMarkup(state)}</div></div>
     <div class="game-actions"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="pause" aria-label="메뉴">메뉴</button></div></header>
     <div class="playfield"><section class="scene-window scene-enter" aria-label="${escapeHtml(scene.place)} 장면"><div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div>
-      <div class="scene-caption">${clock} · ${escapeHtml(scene.place)}</div><div class="classroom-clock">${clock.replace("오전 ", "").replace("오후 ", "")}<span class="clock-hands"></span></div>
-       <div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="room-props"></div><div class="spriting-stage">${studentsMarkup}</div>${interactions}${timeJump}<div class="ambient-note">${scene.freeExplore ? state.interactionTarget ? "선택한 곳의 행동을 확인해 보세요" : "교실을 둘러보며 살펴볼 곳을 고르세요" : `${escapeHtml(scene.place)} · ${escapeHtml(scene.period)}`}</div></section>
+       <div class="scene-caption"><span>${clock}</span><i>·</i>${escapeHtml(scene.place)}</div>
+        <div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="room-props"></div><div class="spriting-stage">${studentsMarkup}</div>${interactions}${timeJump}<div class="ambient-note">${scene.freeExplore ? state.interactionTarget ? "선택한 곳에서 할 행동" : "교실 안을 둘러보세요" : ""}</div></section>
       <section class="dialogue-shell ${scene.freeExplore ? "free-dialogue" : ""}" aria-label="대화와 선택">${dialogue}</section></div>
-    <footer class="game-foot"><span>${escapeHtml(state.modeName)}　·　이야기는 선택에 따라 다른 길로 이어집니다</span><span class="key-help">숫자키 1–3 선택　·　Enter 다음 장면　·　Esc 일시정지</span><button data-action="fullscreen" class="fullscreen-button" aria-label="전체 화면">전체 화면</button></footer></section>`;
+     <footer class="game-foot"><span class="mode-mark">${escapeHtml(state.modeName)}</span><span class="key-help">숫자키 1–3　·　Enter 다음　·　Esc 메뉴</span><button data-action="fullscreen" class="fullscreen-button" aria-label="전체 화면">전체 화면</button></footer></section>`;
   const stage = app.querySelector(".scene-background");
   stage.style.setProperty("--scene-image", `url("${sceneImage}")`);
   stage.dataset.background = displayBackground;
@@ -298,7 +296,7 @@ export function renderGame(app, state) {
   const focusIndex = scene.cast?.indexOf(focusId);
   const focusStudent = focusIndex >= 0 ? studentById(focusId) : null;
   if (focusStudent) stage.parentElement.style.setProperty("--focus-x", `${stagePosition(scene, state, focusStudent, focusIndex).x}%`);
-  else stage.parentElement.style.setProperty("--focus-x", "50%");
+  else stage.parentElement.style.setProperty("--focus-x", focusId === "teacher" || focusId === "teacherDesk" ? "8%" : focusId === "door" ? "91%" : "50%");
   if (state.noTypewriterOnce) {
     state.noTypewriterOnce = false;
     state.isTyping = false;
