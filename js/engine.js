@@ -1,8 +1,7 @@
-import { STUDENTS, makeStudentStates } from "./students.js";
+import { makeStudentStates } from "./students.js";
 import { STORY } from "./scenarios.js";
 
 const clamp = (value, low = 0, high = 100) => Math.max(low, Math.min(high, value));
-const clone = (value) => structuredClone(value);
 
 function applyStudentPatch(target, patch) {
   if (!patch) return;
@@ -50,18 +49,24 @@ function applyEffect(state, effect = {}) {
   }
   for (const promise of effect.promises || []) {
     const student = state.students[promise.studentId];
-    const record = { ...promise, id: `promise-${state.promises.length + 1}`, status: "open", createdAt: state.elapsedMinutes };
+    const record = { ...promise, id: promise.id || `promise-${state.promises.length + 1}`, status: "open", createdAt: state.elapsedMinutes };
     state.promises.push(record);
     student?.promises.push(record.id);
   }
   if (effect.promiseAction) {
-    const pending = state.promises.find((promise) => promise.status === "open" || promise.status === "rescheduled");
+    const instruction = typeof effect.promiseAction === "string" ? { action: effect.promiseAction } : effect.promiseAction;
+    const pending = state.promises.find((promise) =>
+      (!instruction.promiseId || promise.id === instruction.promiseId)
+      && (!instruction.studentId || promise.studentId === instruction.studentId)
+      && ["open", "rescheduled"].includes(promise.status)
+    );
     if (pending) {
-      pending.status = effect.promiseAction === "keep" ? "kept" : "rescheduled";
+      pending.status = instruction.action === "keep" ? "kept" : "rescheduled";
       pending.updatedAt = state.elapsedMinutes;
       const owner = state.students[pending.studentId];
       if (owner) {
-        if (effect.promiseAction === "keep") owner.unresolved = owner.unresolved.filter((item) => !item.includes("약속"));
+        if (instruction.action === "keep") owner.unresolved = owner.unresolved.filter((item) => item !== pending.label);
+        else if (!owner.unresolved.includes(pending.label)) owner.unresolved.push(pending.label);
       }
     }
   }
@@ -88,18 +93,55 @@ function timeTarget(scene) {
   return hours * 60 + Number(match[3]);
 }
 
+function normalizeRoutes(next) {
+  if (Array.isArray(next)) return next;
+  return typeof next === "string" ? [{ id: next }] : [];
+}
+
+function routeMatches(route, state) {
+  if (!route?.id || (route.id !== "journal" && !STORY.scenes[route.id])) return false;
+  return route.fallback === true || conditionMatches(route.when, state);
+}
+
+function resolveRoute(routes, state) {
+  return routes.find((route) => routeMatches(route, state)) || null;
+}
+
+function finishGame(state) {
+  state.ended = true;
+  state.sceneId = "journal";
+  state.phase = "journal";
+  for (const promise of state.promises) {
+    if (promise.status === "open") {
+      promise.status = "unkept";
+      promise.updatedAt = state.elapsedMinutes;
+      const student = state.students[promise.studentId];
+      if (student && !student.unresolved.includes(promise.label)) student.unresolved.push(promise.label);
+    }
+  }
+  return { ok: true, ended: true };
+}
+
 export function validateStory(story = STORY) {
   const errors = [];
   if (!story.scenes[story.start]) errors.push(`시작 장면 없음: ${story.start}`);
+  if (!story.scenes[story.safeEnding]) errors.push(`안전한 마무리 장면이 없습니다: ${story.safeEnding}`);
   for (const scene of Object.values(story.scenes)) {
+    if (scene.id && story.scenes[scene.id] !== scene) errors.push(`장면 키와 ID가 일치하지 않습니다: ${scene.id}`);
+    if (scene.fallbackNext && !story.scenes[scene.fallbackNext]) errors.push(`${scene.id}: 잘못된 대체 장면 ${scene.fallbackNext}`);
+    if (scene.fallbackNext && story.scenes[scene.fallbackNext]?.conditions && !story.scenes[scene.fallbackNext].conditions.fallback) errors.push(`${scene.id}: 대체 장면의 조건도 충족되지 않을 수 있습니다`);
+    if (scene.conditions && !scene.conditions.fallback && !scene.fallbackNext) errors.push(`${scene.id}: 조건 장면의 대체 경로가 없습니다`);
     if (scene.freeExplore) {
+      if (!scene.exitRoutes?.some((route) => route.id === "journal" || story.scenes[route.id])) errors.push(`${scene.id}: 자유 행동 종료 경로가 없습니다`);
+      if (scene.exitRoutes?.some((route) => route.fallback) === false) errors.push(`${scene.id}: 자유 행동 종료의 기본 경로가 없습니다`);
       for (const action of scene.interactions || []) if (action.next && !story.scenes[action.next]) errors.push(`${scene.id}: 잘못된 상호작용 이동 ${action.next}`);
       continue;
     }
     if (!scene.choices?.length) errors.push(`${scene.id}: 선택지가 없습니다`);
     for (const choice of scene.choices || []) {
-      const routes = Array.isArray(choice.next) ? choice.next : [{ id: choice.next }];
+      const routes = normalizeRoutes(choice.next);
       if (!routes.some((route) => route.id === "journal" || story.scenes[route.id])) errors.push(`${scene.id}/${choice.id}: 유효한 다음 장면이 없습니다`);
+      if (routes.length > 1 && !routes.some((route) => route.fallback)) errors.push(`${scene.id}/${choice.id}: 조건 분기에 기본 경로가 없습니다`);
       for (const route of routes) if (route.id !== "journal" && !story.scenes[route.id]) errors.push(`${scene.id}/${choice.id}: 잘못된 장면 ${route.id}`);
     }
   }
@@ -111,10 +153,10 @@ export function validateStory(story = STORY) {
     visited.add(id);
     const scene = story.scenes[id];
     if (scene.freeExplore) {
-      queue.push("second.sora", "second.doyun", "second.class");
+      for (const route of scene.exitRoutes || []) if (route.id) queue.push(route.id);
     } else {
       for (const choice of scene.choices || []) {
-        const routes = Array.isArray(choice.next) ? choice.next : [{ id: choice.next }];
+        const routes = normalizeRoutes(choice.next);
         for (const route of routes) if (route.id) queue.push(route.id);
       }
     }
@@ -125,9 +167,9 @@ export function validateStory(story = STORY) {
     if (seen.has(id) || !story.scenes[id]) return false;
     seen.add(id);
     const scene = story.scenes[id];
-    if (scene.freeExplore) return ["second.sora", "second.doyun", "second.class"].some((nextId) => canEnd(nextId, new Set(seen)));
+    if (scene.freeExplore) return (scene.exitRoutes || []).some((route) => canEnd(route.id, new Set(seen)));
     return (scene.choices || []).some((choice) => {
-      const routes = Array.isArray(choice.next) ? choice.next : [{ id: choice.next }];
+      const routes = normalizeRoutes(choice.next);
       return routes.some((route) => canEnd(route.id, new Set(seen)));
     });
   };
@@ -183,39 +225,37 @@ function recordHistory(state, item) {
   state.history.push({ id: `event-${state.history.length + 1}`, time: getCurrentTime(state), ...item });
 }
 
-function enterScene(state, sceneId) {
-  if (sceneId === "journal") {
-    state.ended = true;
-    state.sceneId = "journal";
-    state.phase = "journal";
-    return { ok: true, ended: true };
-  }
+export function enterScene(state, sceneId) {
+  if (sceneId === "journal") return finishGame(state);
   let scene = STORY.scenes[sceneId];
+  let resolvedId = sceneId;
   if (!scene) {
-    state.ended = true;
-    state.sceneId = "journal";
-    state.phase = "journal";
     state.teacherNotes.push(`이동할 장면(${sceneId})을 찾지 못해 안전하게 하루를 마무리했습니다.`);
-    return { ok: false, ended: true };
+    if (sceneId !== STORY.safeEnding && STORY.scenes[STORY.safeEnding]) return enterScene(state, STORY.safeEnding);
+    return finishGame(state);
   }
   if (scene.conditions && !conditionMatches(scene.conditions, state)) {
-    const fallbackId = sceneId.startsWith("closing.") ? "closing.class" : sceneId.startsWith("incident.") ? "incident.class-sharing" : sceneId.startsWith("second.") ? "second.class" : null;
+    const fallbackId = scene.fallbackNext;
     const fallback = fallbackId ? STORY.scenes[fallbackId] : null;
-    if (fallback) scene = fallback;
+    if (fallback) {
+      scene = fallback;
+      resolvedId = fallbackId;
+    }
     else {
       state.teacherNotes.push(`장면 조건이 맞지 않아 다음 시간으로 이동했습니다: ${sceneId}`);
-      return enterScene(state, "closing.class");
+      if (sceneId !== STORY.safeEnding && STORY.scenes[STORY.safeEnding]) return enterScene(state, STORY.safeEnding);
+      return finishGame(state);
     }
   }
   const target = timeTarget(scene);
   if (target !== null) state.elapsedMinutes = Math.max(state.elapsedMinutes, target - STORY.startTime);
-  state.sceneId = sceneId;
+  state.sceneId = resolvedId;
   state.phase = "choice";
   state.interactionTarget = null;
   state.lastReaction = null;
   if (scene.freeExplore) state.freeRemaining = STORY.initialFreeMinutes;
   else if (state.freeRemaining > 0) state.freeRemaining = 0;
-  recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
+  recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
   return { ok: true, ended: false };
 }
 
@@ -227,12 +267,14 @@ export function selectChoice(state, choiceId) {
   const choice = scene.choices?.find((item) => item.id === choiceId);
   if (!choice) return { ok: false, reason: "선택지를 찾지 못했습니다." };
   const cost = Math.max(0, choice.cost || 0);
+  const previewState = structuredClone(state);
+  previewState.elapsedMinutes += cost;
+  applyEffect(previewState, choice.effect);
+  const route = resolveRoute(normalizeRoutes(choice.next), previewState);
+  if (!route) return { ok: false, reason: "조건에 맞는 다음 장면이 아직 연결되지 않았습니다. 다른 선택을 해보세요." };
+  const nextId = route.id;
   state.elapsedMinutes += cost;
   applyEffect(state, choice.effect);
-  const routeList = Array.isArray(choice.next) ? choice.next : [{ id: choice.next }];
-  const route = routeList.find((item) => item.id && conditionMatches(item.when, state));
-  const nextId = route?.id || "journal";
-  const nextScene = STORY.scenes[nextId];
   const reaction = {
     focus: choice.effect?.students ? Object.keys(choice.effect.students)[0] : scene.cast?.[0],
     mood: Object.values(choice.effect?.students || {}).some((patch) => patch.relationship > 0) ? "warm" : "thoughtful",
@@ -276,11 +318,12 @@ export function continueStory(state) {
   }
   const scene = getScene(state);
   if (scene?.freeExplore) {
+    const route = resolveRoute(scene.exitRoutes || [], state);
+    if (!route) return { ok: false, reason: "남은 하루로 이어지는 장면을 찾지 못했습니다. 교실에서 다른 곳을 더 살펴볼 수 있어요." };
     state.flags.breakUsed = true;
     state.history.push({ id: `event-${state.history.length + 1}`, time: getCurrentTime(state), sceneId: scene.id, scene: scene.period, type: "transition", speaker: "교사", choice: "쉬는 시간을 마치고 2교시로 이동", result: `남은 쉬는 시간 ${state.freeRemaining}분을 다음 수업 준비와 이동에 사용했습니다.`, cost: 0 });
     state.freeRemaining = 0;
-    const nextId = state.flags.soraHeard || state.flags.soraDrawing ? "second.sora" : state.flags.doyunSupported ? "second.doyun" : "second.class";
-    return enterScene(state, nextId);
+    return enterScene(state, route.id);
   }
   return { ok: false, reason: "다음 장면으로 이동할 수 없습니다." };
 }
@@ -296,13 +339,6 @@ export function selectHotspot(state, target) {
     state.lastReaction = { focus: target, mood: "thoughtful", text: "어떤 행동을 할지 골라주세요.", thought: `쉬는 시간 ${state.freeRemaining}분 남음. 행동을 마친 뒤 다른 곳도 살펴볼 수 있어요.` };
   }
   return { ok: true, actions: available };
-}
-
-export function findEndingRoute(state) {
-  if (state.flags.soraPresented && state.flags.sharedObservation) return "closing.shared";
-  if (state.flags.soraPromiseKept || state.flags.soraAgency) return "closing.sora";
-  if (state.flags.doyunSupported) return "closing.doyun";
-  return "closing.class";
 }
 
 export function isSceneReachable(state, sceneId) {
@@ -330,4 +366,4 @@ export function getJournalData(state) {
   };
 }
 
-export { STUDENTS, STORY };
+export { STORY };

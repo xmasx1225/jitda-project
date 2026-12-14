@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   beginGame,
   continueStory,
+  enterScene,
   getAvailableInteractions,
   getCurrentTime,
   getScene,
@@ -12,8 +13,9 @@ import {
 } from "../js/engine.js";
 import { STORY } from "../js/scenarios.js";
 
-function playPath({ choices = {}, interactions = [] }) {
+function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null }) {
   const state = beginGame("day");
+  beforeStart?.(state);
   let interactionIndex = 0;
   for (let turn = 0; turn < 50 && !state.ended; turn += 1) {
     const scene = getScene(state);
@@ -33,7 +35,7 @@ function playPath({ choices = {}, interactions = [] }) {
       assert.equal(next.ok, true, "free exploration should always continue");
       continue;
     }
-    const requested = choices[scene.id];
+    const requested = choices[scene.id] || strategy?.(scene, turn);
     const choice = scene.choices.find((item) => item.id === requested) || scene.choices[0];
     assert.ok(choice, `no choices in ${scene.id}`);
     const selected = selectChoice(state, choice.id);
@@ -141,4 +143,76 @@ test("an unknown choice is rejected without changing the active scene", () => {
   assert.equal(selectChoice(state, "not-a-real-choice").ok, false);
   assert.equal(state.sceneId, STORY.start);
   assert.equal(state.elapsedMinutes, before);
+});
+
+test("condition fallback stores and records the actual fallback scene id", () => {
+  const state = beginGame("day");
+  const result = enterScene(state, "second.sora");
+  assert.equal(result.ok, true);
+  assert.equal(state.sceneId, "second.class");
+  assert.equal(state.history.at(-1).sceneId, "second.class");
+  assert.equal(getScene(state).id, "second.class");
+});
+
+test("a missing scene falls back to the configured safe ending instead of ending abruptly", () => {
+  const state = beginGame("day");
+  const result = enterScene(state, "scene-that-does-not-exist");
+  assert.equal(result.ok, true);
+  assert.equal(state.ended, false);
+  assert.equal(state.sceneId, STORY.safeEnding);
+  assert.equal(state.history.at(-1).sceneId, STORY.safeEnding);
+  assert.ok(state.teacherNotes.some((note) => note.includes("scene-that-does-not-exist")));
+});
+
+test("a choice with no valid route does not consume time or apply effects", () => {
+  const state = beginGame("day");
+  const choice = STORY.scenes[STORY.start].choices[0];
+  const originalNext = choice.next;
+  try {
+    choice.next = "missing-next-scene";
+    const result = selectChoice(state, choice.id);
+    assert.equal(result.ok, false);
+    assert.equal(state.sceneId, STORY.start);
+    assert.equal(state.elapsedMinutes, 0);
+    assert.equal(state.flags.reteach, undefined);
+  } finally {
+    choice.next = originalNext;
+  }
+});
+
+test("promise action targets one promise and leaves another student's promise untouched", () => {
+  const state = playPath({
+    choices: {
+      "lesson.opening": "support-group",
+      "lesson.doyun-materials": "adapt-task",
+      "second.doyun": "check-other-groups",
+      "incident.doyun-followup": "doyun-reschedule",
+    },
+    beforeStart: (game) => {
+      const promise = { id: "promise-sora-test", studentId: "sora", label: "하교 전 소라와 다시 이야기하기", status: "open" };
+      game.promises.push(promise);
+      game.students.sora.promises.push(promise.id);
+    },
+  });
+  assert.equal(state.promises.find((promise) => promise.id === "promise-doyun-drawing").status, "rescheduled");
+  assert.equal(state.promises.find((promise) => promise.id === "promise-sora-test").status, "unkept");
+  assert.ok(state.students.sora.unresolved.includes("하교 전 소라와 다시 이야기하기"));
+});
+
+test("multiple deterministic choices and free-action orders always reach an ending", () => {
+  const strategies = [
+    (scene) => scene.choices?.[0]?.id,
+    (scene) => scene.choices?.at(-1)?.id,
+    (scene, turn) => scene.choices?.[turn % scene.choices.length]?.id,
+  ];
+  const explorationOrders = [
+    ["sora", "doyun", "group-results"],
+    ["hall-request", "board-review", "prep-next"],
+    ["group-results", "doyun", "sora"],
+  ];
+  for (let index = 0; index < strategies.length; index += 1) {
+    const state = playPath({ strategy: strategies[index], interactions: explorationOrders[index] });
+    assert.equal(state.sceneId, "journal");
+    assert.equal(state.ended, true);
+  }
 });

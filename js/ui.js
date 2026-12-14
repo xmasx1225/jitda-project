@@ -7,35 +7,84 @@ export function escapeHtml(value) {
 }
 
 export function spriteSvg(student, expression = "calm") {
-  const eyes = expression === "bright" ? "<rect x='29' y='31' width='4' height='5' fill='#342a24'/><rect x='51' y='31' width='4' height='5' fill='#342a24'/>" : "<rect x='30' y='33' width='4' height='3' fill='#342a24'/><rect x='51' y='33' width='4' height='3' fill='#342a24'/>";
-  const mouth = expression === "worried" ? "<rect x='36' y='45' width='5' height='2' fill='#935c4d'/><rect x='41' y='43' width='5' height='2' fill='#935c4d'/><rect x='46' y='45' width='4' height='2' fill='#935c4d'/>" : expression === "bright" ? "<rect x='35' y='43' width='5' height='2' fill='#935c4d'/><rect x='40' y='46' width='7' height='2' fill='#935c4d'/><rect x='47' y='43' width='5' height='2' fill='#935c4d'/>" : "<rect x='37' y='45' width='12' height='2' fill='#935c4d'/>";
-  const hair = student.hairStyle === "ponytail"
-    ? `<path d="M52 14h7v7h4v9h-5v-5h-6Z" fill="${student.hair}"/><path d="M21 26h3V18h4v-6h7V8h15v4h7v7h4v13h-5v-6h-5v-5H35v5h-7v7h-5v-7h-2Z" fill="${student.hair}"/>`
-    : student.hairStyle === "spiky"
-      ? `<path d="M20 29V18h7V8h6v7h7V6h7v10h7V11h6v8h4v12h-6v-6H29v7h-6v-3Z" fill="${student.hair}"/>`
-      : student.hairStyle === "long"
-        ? `<path d="M19 26h4V16h5v-6h9V6h9v4h8v6h5v10h3v28h-8V29H28v25h-8V42h-3V29h2Z" fill="${student.hair}"/>`
-        : student.hairStyle === "wave"
-          ? `<path d="M20 28h3V17h5v-6h8V7h13v4h6v7h4v12h-5v-6h-5v5h-5v-4h-7v5h-6v-4h-6v7h-5Z" fill="${student.hair}"/>`
-          : `<path d="M20 29v-9h4v-7h7V9h16v4h8v7h4v10h-5v-6h-5v-4H34v5h-6v8h-5v-4Z" fill="${student.hair}"/>`;
-  return `<svg viewBox="0 0 80 108" role="img" aria-label="${escapeHtml(student.name)} 학생 캐릭터">
-    <rect x="17" y="101" width="11" height="3" fill="#352d25" opacity=".3"/><rect x="28" y="103" width="24" height="3" fill="#352d25" opacity=".3"/><rect x="52" y="101" width="11" height="3" fill="#352d25" opacity=".3"/>
-    <path d="M22 64h7v-5h7v-3h10v3h8v5h7v7h4v26H15V71h7Z" fill="${student.shirt}" stroke="#483d31" stroke-width="3"/><path d="M34 58v6h5v7h3v-7h5v-6" fill="#f2e4c6"/><path d="M34 72v19h3V72m9 0v19h3V72" fill="#f2e4c6" opacity=".75"/>
-    <path d="M26 22h4v-6h6v-3h9v3h6v6h5v18h-4v8h-6v5H34v-4h-6v-7h-4V27h2Z" fill="${student.skin}" stroke="#483d31" stroke-width="3"/>
-    ${hair}${eyes}${mouth}
-    <rect x="17" y="92" width="22" height="9" fill="#5a4433"/><rect x="42" y="92" width="22" height="9" fill="#5a4433"/><rect x="18" y="100" width="21" height="4" fill="#3d352c"/><rect x="43" y="100" width="21" height="4" fill="#3d352c"/>
-  </svg>`;
+  return `<span class="student-art expression-${escapeHtml(expression)}" style="--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};--skin:${student.skin};--fallback-shirt:${student.shirt}" role="img" aria-label="${escapeHtml(student.name)} 학생, ${escapeHtml(expressionLabel(expression))} 표정"><i class="expression-signal" aria-hidden="true"></i></span>`;
+}
+
+function expressionLabel(expression) {
+  return ({ bright: "반가운", worried: "걱정하는", thoughtful: "고민하는", focused: "집중하는", surprised: "당황한", calm: "차분한" })[expression] || "차분한";
+}
+
+const BACKGROUNDS = {
+  "classroom-main": "/ai-images/classroom-scene.png", morning: "/ai-images/classroom-scene.png",
+  sunny: "/ai-images/classroom-window-side.png", "window-group": "/ai-images/classroom-window-side.png",
+  "rear-group": "/ai-images/classroom-window-side.png", recess: "/ai-images/school-hallway.png", hallway: "/ai-images/school-hallway.png",
+  "classroom-recess": "/ai-images/classroom-scene.png", afternoon: "/ai-images/classroom-window-side.png",
+  presentation: "/ai-images/classroom-scene.png", closing: "/ai-images/classroom-after-school.png",
+  "after-school": "/ai-images/classroom-after-school.png",
+};
+
+function watchImage(path, onFailure) {
+  const image = new Image();
+  image.onerror = onFailure;
+  image.src = path;
+}
+watchImage("/ai-images/student-sprite-sheet.png", () => document.body.classList.add("missing-student-art"));
+watchImage("/ai-images/teacher-sprite.png", () => document.body.classList.add("missing-teacher-art"));
+for (const [key, path] of Object.entries(BACKGROUNDS)) {
+  watchImage(path, () => document.body.classList.add(`missing-bg-${key}`));
+}
+
+let activeTyping = null;
+export function isTypingDialogue() { return Boolean(activeTyping); }
+export function revealDialogueText() {
+  if (!activeTyping) return false;
+  const { element, text, state } = activeTyping;
+  cancelAnimationFrame(activeTyping.frame);
+  element.textContent = text;
+  element.classList.remove("is-typing");
+  state.isTyping = false;
+  activeTyping = null;
+  return true;
+}
+
+function beginDialogueTyping(app, state) {
+  if (activeTyping) cancelAnimationFrame(activeTyping.frame);
+  activeTyping = null;
+  const element = app.querySelector(".dialogue-text");
+  if (!element) return;
+  const text = element.textContent;
+  if (!text || matchMedia("(prefers-reduced-motion: reduce)").matches || document.body.classList.contains("reduce-motion")) return;
+  element.textContent = "";
+  element.classList.add("is-typing");
+  const glyphs = Array.from(text);
+  const step = Math.max(1, Math.ceil(glyphs.length / 50));
+  const start = performance.now();
+  const typing = { element, text, state, frame: 0 };
+  const type = (now) => {
+    if (activeTyping !== typing || !element.isConnected) return;
+    const shown = Math.min(glyphs.length, Math.floor((now - start) / 22) * step);
+    element.textContent = glyphs.slice(0, shown).join("");
+    if (shown >= glyphs.length) {
+      element.textContent = text;
+      element.classList.remove("is-typing");
+      state.isTyping = false;
+      activeTyping = null;
+    } else typing.frame = requestAnimationFrame(type);
+  };
+  state.isTyping = true;
+  activeTyping = typing;
+  typing.frame = requestAnimationFrame(type);
 }
 
 function teacherSvg() {
-  return `<svg viewBox="0 0 90 125" role="img" aria-label="교사 캐릭터"><ellipse cx="45" cy="119" rx="26" ry="4" fill="#352d25" opacity=".35"/><path d="M21 75q4-11 18-13h13q14 3 17 14l5 35H16Z" fill="#526d55" stroke="#493e31" stroke-width="3"/><path d="M37 63 45 75l9-12" fill="#e8ddc6"/><path d="M28 34q0-21 18-21t18 21v17q0 18-18 18T28 51Z" fill="#efc9a4" stroke="#493e31" stroke-width="3"/><path d="M25 36Q23 11 47 9q20 0 22 24l-8 1-4-12q-11 8-31 6l-1 12Z" fill="#382c28"/><rect x="35" y="41" width="4" height="3" fill="#3d3029"/><rect x="52" y="41" width="4" height="3" fill="#3d3029"/><path d="M40 54h10" stroke="#985c4e" stroke-width="2"/><rect x="20" y="109" width="22" height="8" fill="#503e30"/><rect x="48" y="109" width="22" height="8" fill="#503e30"/></svg>`;
+  return `<span class="teacher-art" role="img" aria-label="교사 캐릭터"></span>`;
 }
 
 export function renderTitle(app) {
   app.innerHTML = `<section class="screen title-screen"><div class="title-backdrop"></div><div class="title-noise"></div><div class="title-layout">
-    <div class="title-topline"><div class="title-mark"><span class="seal"><span>오늘</span></span><span>가상의 교실에서 만나는 하루</span></div><button class="sound-toggle" data-action="guide">게임 안내</button></div>
+    <div class="title-topline"><div class="title-mark"><span class="seal"><span>오늘</span></span><span>가상의 교실에서 만나는 하루</span></div><div class="title-top-actions"><button class="sound-toggle" data-action="settings">환경 설정</button><button class="sound-toggle" data-action="guide">게임 안내</button></div></div>
     <div class="title-content"><div class="title-copy"><p class="title-kicker">5학년 2반 · 오늘의 기록</p><h1 class="game-title">오늘도<span class="comma">,</span><br>교실</h1><div class="title-rule">당신의 선택이 교실의 하루를 바꿉니다</div><p class="title-slogan">아이들의 말에 귀 기울이는 하루</p></div>
-      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice" data-mode="rehearsal"><span>수업 리허설<span class="menu-sub">계획과 교실 사이를 걸어보기</span></span></button><button class="menu-choice" data-mode="lab"><span>교실 의사결정 실험실<span class="menu-sub">한 장면을 여러 관점에서 살펴보기</span></span></button><button class="menu-choice" data-mode="day"><span>교사의 하루<span class="menu-sub">아침부터 하교까지 이어지는 종합 이야기</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button></nav>
+      <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 지금 플레이할 수 있어요</span></span></button><button class="menu-choice menu-coming" disabled><span>수업 리허설<span class="menu-sub">준비 중</span></span></button><button class="menu-choice menu-coming" disabled><span>교실 의사결정 실험실<span class="menu-sub">준비 중</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">이야기와 선택에 관하여</span></span></button></nav>
     </div><footer class="title-footer"><span class="fiction-note"><span class="pixel-moon">✦</span>등장인물과 이야기는 모두 가상입니다. 선택은 교사의 능력을 평가하거나 실제 학생의 행동을 예측하지 않습니다.</span><span>새로운 하루를 시작할 준비가 되었나요?</span></footer></div></section>`;
 }
 
@@ -59,8 +108,13 @@ export function renderCast(app) {
 
 function studentById(id) { return STUDENTS.find((student) => student.id === id); }
 function derivedExpression(student, studentState, isFocus = false) {
-  if (isFocus && studentState?.feeling?.includes("안심")) return "bright";
-  if (isFocus && (studentState?.feeling?.includes("기다") || studentState?.feeling?.includes("망설"))) return "worried";
+  const feeling = studentState?.feeling || "";
+  if (feeling.includes("안심") || feeling.includes("편안") || feeling.includes("반가")) return "bright";
+  if (feeling.includes("기다") || feeling.includes("망설") || feeling.includes("걱정")) return "worried";
+  if (feeling.includes("방법") || feeling.includes("집중")) return "focused";
+  if (feeling.includes("생각") || feeling.includes("고민")) return "thoughtful";
+  if (feeling.includes("당황")) return "surprised";
+  if (isFocus && studentState?.participation?.includes("그림")) return "focused";
   return student.face === "bright" || student.face === "warm" ? "bright" : "calm";
 }
 function currentPeriod(scene) { return scene?.period || "교실"; }
@@ -95,16 +149,20 @@ function findTargetInteractions(state, target) {
 function getSpeakerName(id) { return id === "teacher" ? "교사의 독백" : studentById(id)?.name || "교실의 반응"; }
 
 function renderCharacters(scene, state, reacting) {
-  const mainSpeaker = state.phase === "reaction" ? state.lastReaction?.focus : scene.speaker;
+  const mainSpeaker = scene.freeExplore && state.interactionTarget
+    ? state.interactionTarget
+    : state.phase === "reaction" ? state.lastReaction?.focus : scene.speaker;
   const cast = (scene.cast || []).map((id, index) => {
     const student = studentById(id);
     if (!student) return "";
     const studentState = state.students[id];
     const isFocus = mainSpeaker === id;
     const left = student.place;
-    return `<div class="character ${isFocus ? "speaking" : ""} ${reacting && isFocus ? "reacting" : ""}" style="left:${left}%;--coat:${student.shirt};z-index:${Math.round(left)}"><span class="speaker-tag ${isFocus ? "" : "hidden-tag"}">${student.name}</span>${spriteSvg(student, derivedExpression(student, studentState, isFocus))}</div>`;
+    return `<div class="character ${isFocus ? "speaking" : ""} ${reacting && isFocus ? "reacting" : ""} ${scene.freeExplore && state.interactionTarget && !isFocus ? "background-character" : ""}" style="left:${left}%;--coat:${student.shirt};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${Math.round(left)}"><span class="speaker-tag ${isFocus ? "" : "hidden-tag"}">${student.name}</span>${spriteSvg(student, derivedExpression(student, studentState, isFocus))}</div>`;
   }).join("");
-  const teacherIsFocus = (state.phase === "reaction" ? state.lastReaction?.focus === "teacher" : scene.speaker === "teacher");
+  const teacherIsFocus = scene.freeExplore && state.interactionTarget
+    ? state.interactionTarget === "teacherDesk"
+    : state.phase === "reaction" ? state.lastReaction?.focus === "teacher" : scene.speaker === "teacher";
   return `${cast}<div class="character teacher-sprite ${teacherIsFocus ? "speaking" : ""}" style="left:2%;z-index:4">${teacherIsFocus ? `<span class="speaker-tag">선생님</span>` : ""}${teacherSvg()}</div>`;
 }
 
@@ -113,7 +171,9 @@ function hotspotMarkup(scene, state) {
   const items = (scene.cast || []).map((id) => {
     const student = studentById(id);
     const available = findTargetInteractions(state, id).length > 0;
-    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""}" style="left:${student.place}%;" data-hotspot="${id}" title="${student.name} 살펴보기" aria-label="${student.name} 학생 살펴보기"><span>${student.name}</span></button>`;
+    const actions = findTargetInteractions(state, id);
+    const hint = actions.length ? `${actions.map((action) => `${action.label} · ${action.cost}분`).join(", ")}` : "지금은 둘러보기만 할 수 있어요";
+    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""} ${state.interactionTarget === id ? "selected-hotspot" : ""}" style="left:${student.place}%;" data-hotspot="${id}" title="${student.name} · ${hint}" aria-label="${student.name} 학생 살펴보기: ${hint}"><span>${student.name}<small>${available ? "대화 가능" : "살펴보기"}</small></span></button>`;
   });
   const props = [
     { id: "desk", label: "모둠 책상", cls: "hot-desk" },
@@ -121,7 +181,13 @@ function hotspotMarkup(scene, state) {
     { id: "teacherDesk", label: "교탁", cls: "hot-teacherdesk" },
     { id: "door", label: "교실 문·복도", cls: "hot-door" },
   ];
-  return `${items.join("")}${props.map((prop) => `<button class="hotspot room-hotspot ${prop.cls} ${findTargetInteractions(state, prop.id).length ? "has-action" : ""}" data-hotspot="${prop.id}" title="${prop.label}" aria-label="${prop.label} 살펴보기"><span>${prop.label}</span></button>`).join("")}`;
+  return `${items.join("")}${props.map((prop) => `<button class="hotspot room-hotspot ${prop.cls} ${findTargetInteractions(state, prop.id).length ? "has-action" : ""} ${state.interactionTarget === prop.id ? "selected-hotspot" : ""}" data-hotspot="${prop.id}" title="${prop.label}" aria-label="${prop.label} 살펴보기"><span>${prop.label}<small>${findTargetInteractions(state, prop.id).length ? "살펴보기" : "둘러보기"}</small></span></button>`).join("")}`;
+}
+
+function portraitMarkup(studentId) {
+  const student = studentById(studentId);
+  if (!student) return `<span class="dialogue-portrait teacher-portrait">${teacherSvg()}</span>`;
+  return `<span class="dialogue-portrait"><span class="student-art expression-calm" style="--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};--skin:${student.skin};--fallback-shirt:${student.shirt}"></span></span>`;
 }
 
 function renderFreeControls(state, scene) {
@@ -130,18 +196,20 @@ function renderFreeControls(state, scene) {
   const reaction = state.lastReaction;
   const bodyText = reaction?.text || scene.text;
   const thought = reaction?.thought || scene.inner;
+  const firstVisit = !localStorage.getItem("classroom-v03-explore-intro");
+  const firstHint = firstVisit ? `<p class="first-explore-hint">처음 교실을 살펴보는 중이에요. 학생이나 칠판·책상·교탁·문에 마우스를 올린 뒤 눌러보세요.</p>` : "";
   const interactionChoices = selected && options.length
     ? `<div class="choice-list interaction-options">${options.map((action) => `<button class="choice-button" data-interaction="${action.id}"><span class="choice-key">${action.cost}분</span>${action.label}</button>`).join("")}</div>`
     : selected ? `<div class="interaction-empty">여기서 할 수 있는 행동은 다 살펴봤어요. 다른 곳을 눌러보거나 다음 교시로 이동하세요.</div>` : `<div class="explore-hint">교실 속 학생이나 책상·칠판·교탁·문을 눌러 행동을 골라보세요.</div>`;
-  return `<div class="dialogue-head"><span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : "쉬는 시간"}</span><span class="speaker-kind">남은 시간 ${state.freeRemaining}분 · 행동마다 시간이 달라요</span><span class="dialogue-rule"></span></div>
+  return `<div class="dialogue-head">${selected && studentById(selected) ? portraitMarkup(selected) : ""}<span class="dialogue-speaker">${selected ? escapeHtml(studentById(selected)?.name || ({ desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" }[selected] || "교실")) : "쉬는 시간"}</span><span class="speaker-kind">남은 시간 ${state.freeRemaining}분 · 행동마다 시간이 달라요</span><span class="dialogue-rule"></span><button class="skip-text" data-action="skipText" title="대사 전체 표시">▼</button></div>
     <div class="dialogue-body"><p class="dialogue-text">${escapeHtml(bodyText)}</p>${thought ? `<p class="inner-thought">${escapeHtml(thought)}</p>` : ""}</div>${interactionChoices}
-    <div class="reaction-controls"><span class="reaction-note">학생의 안전이 걱정되면 시간을 따지기 전에 먼저 살핍니다.</span><button class="continue-button" data-action="advance">${state.freeRemaining ? "다음 교시로 이동" : "쉬는 시간 마치기"}　→</button></div>`;
+    ${firstHint}<div class="reaction-controls"><span class="reaction-note">학생의 안전이 걱정되면 시간을 따지기 전에 먼저 살핍니다.</span><button class="continue-button" data-action="advance">${state.freeRemaining ? "다음 교시로 이동" : "쉬는 시간 마치기"}　→</button></div>`;
 }
 
 function renderChoiceControls(state, scene) {
   if (state.phase === "reaction") {
     const focus = state.lastReaction?.focus;
-    return `<div class="dialogue-head"><span class="dialogue-speaker">교실의 반응</span><span class="speaker-kind">${escapeHtml(studentById(focus)?.name || "교실")}의 표정과 행동이 달라졌다</span><span class="dialogue-rule"></span></div>
+    return `<div class="dialogue-head">${portraitMarkup(focus)}<span class="dialogue-speaker">${escapeHtml(studentById(focus)?.name || "교실의 반응")}</span><span class="speaker-kind">교실의 반응</span><span class="dialogue-rule"></span><button class="skip-text" data-action="skipText" title="대사 전체 표시">▼</button></div>
       <div class="dialogue-body"><p class="dialogue-text">${escapeHtml(state.lastReaction?.text || "교실의 다음 장면이 열립니다.")}</p><p class="inner-thought">${escapeHtml(state.lastReaction?.thought || "이 선택은 이후 장면에도 이어집니다.")}</p></div>
       <div class="reaction-controls"><span class="reaction-note">이 결과는 가능한 이야기의 한 갈래입니다.</span><button class="continue-button" data-action="advance">다음 장면으로　→</button></div>`;
   }
@@ -154,7 +222,7 @@ function renderChoiceControls(state, scene) {
   });
   const displayText = variant?.text || scene.text;
   const displayInner = variant?.inner || scene.inner;
-  return `<div class="dialogue-head"><span class="dialogue-speaker">${escapeHtml(getSpeakerName(scene.speaker))}</span><span class="speaker-kind">${scene.speaker === "teacher" ? "속으로" : "5학년 2반"}</span><span class="dialogue-rule"></span></div>
+  return `<div class="dialogue-head">${scene.speaker === "teacher" ? portraitMarkup("teacher") : portraitMarkup(scene.speaker)}<span class="dialogue-speaker">${escapeHtml(getSpeakerName(scene.speaker))}</span><span class="speaker-kind">${scene.speaker === "teacher" ? "속으로" : "5학년 2반"}</span><span class="dialogue-rule"></span><button class="skip-text" data-action="skipText" title="대사 전체 표시">▼</button></div>
     <div class="dialogue-body"><p class="dialogue-text">${escapeHtml(displayText)}</p>${displayInner ? `<p class="inner-thought">${escapeHtml(displayInner)}</p>` : ""}</div>
     <div class="choice-list">${scene.choices.map((choice, index) => `<button class="choice-button" data-choice="${choice.id}"><span class="choice-key">${index + 1} · ${choice.cost}분</span>${escapeHtml(choice.label)}</button>`).join("")}</div>`;
 }
@@ -169,16 +237,27 @@ export function renderGame(app, state) {
   const studentsMarkup = renderCharacters(scene, state, reacting);
   const interactions = scene.freeExplore ? hotspotMarkup(scene, state) : "";
   const dialogue = scene.freeExplore ? renderFreeControls(state, scene) : renderChoiceControls(state, scene);
-  const background = scene.background || "morning";
+  const background = scene.background || "classroom-main";
+  const displayBackground = scene.freeExplore && state.interactionTarget === "door" ? "hallway" : background;
+  const sceneImage = BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
+  const timeJump = "";
   app.innerHTML = `<section class="screen game-screen"><header class="game-topbar">
     <div class="chapter-crumb"><small>${escapeHtml(state.modeName)} · ${escapeHtml(STORY.title)}</small><b>${escapeHtml(scene.period)}</b></div>
     <div class="hud-center" aria-label="교실의 현재 상황"><div class="hud-piece time-piece"><span class="hud-icon">시각</span><span>${clock}</span></div><div class="hud-piece period-piece"><span class="hud-icon">일과</span><span>${escapeHtml(scene.period)}</span></div><div class="hud-piece"><span class="hud-icon">남은</span><span>${remainingTime(state)}</span></div><div class="hud-piece mood-piece"><span class="hud-icon">분위기</span><span class="room-mood">${moodText(state)}</span></div><div class="hud-piece"><span class="hud-icon">기운</span>${energyMarkup(state)}</div></div>
     <div class="game-actions"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="pause" aria-label="메뉴">메뉴</button></div></header>
     <div class="playfield"><section class="scene-window scene-enter" aria-label="${escapeHtml(scene.place)} 장면"><div class="scene-background ${escapeHtml(background)}"></div><div class="scene-vignette"></div><div class="scene-light"></div>
       <div class="scene-caption">${clock} · ${escapeHtml(scene.place)}</div><div class="classroom-clock">${clock.replace("오전 ", "").replace("오후 ", "")}<span class="clock-hands"></span></div>
-      <div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="room-props"></div><div class="spriting-stage">${studentsMarkup}</div>${interactions}<div class="ambient-note">${scene.freeExplore ? "눌러서 교실을 살펴보세요" : `${escapeHtml(scene.place)} · ${escapeHtml(scene.period)}`}</div></section>
+      <div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="room-props"></div><div class="spriting-stage">${studentsMarkup}</div>${interactions}${timeJump}<div class="ambient-note">${scene.freeExplore ? "눌러서 교실을 살펴보세요" : `${escapeHtml(scene.place)} · ${escapeHtml(scene.period)}`}</div></section>
       <section class="dialogue-shell ${scene.freeExplore ? "free-dialogue" : ""}" aria-label="대화와 선택">${dialogue}</section></div>
-    <footer class="game-foot"><span>${escapeHtml(state.modeName)}　·　이야기는 선택에 따라 다른 길로 이어집니다</span><span class="key-help">숫자키 1–3 선택　·　Enter 다음 장면　·　Esc 일시정지</span></footer></section>`;
+    <footer class="game-foot"><span>${escapeHtml(state.modeName)}　·　이야기는 선택에 따라 다른 길로 이어집니다</span><span class="key-help">숫자키 1–3 선택　·　Enter 다음 장면　·　Esc 일시정지</span><button data-action="fullscreen" class="fullscreen-button" aria-label="전체 화면">전체 화면</button></footer></section>`;
+  const stage = app.querySelector(".scene-background");
+  stage.style.setProperty("--scene-image", `url("${sceneImage}")`);
+  stage.dataset.background = displayBackground;
+  stage.dataset.location = scene.place;
+  if (state.noTypewriterOnce) {
+    state.noTypewriterOnce = false;
+    state.isTyping = false;
+  } else beginDialogueTyping(app, state);
 }
 
 function humanName(id) { return studentById(id)?.name || id; }
@@ -196,11 +275,11 @@ export function renderJournal(app, state) {
     const student = studentById(id);
     const memory = data.students[id];
     const details = [...memory.conversations.slice(-1), ...memory.memories.slice(-2)].filter(Boolean);
-    const relation = memory.relationship >= 62 ? "대화가 조금 편안해진 듯함" : memory.relationship <= 42 ? "아직 살펴볼 이야기가 남아 있음" : "함께 나눈 경험이 쌓임";
-    return `<div class="journal-student"><b>${escapeHtml(student.name)}</b><span>${escapeHtml(relation)}</span><p>${details.map(escapeHtml).join(" · ") || "이야기에서 마주침"}</p></div>`;
+    return `<div class="journal-student">${portraitMarkup(id)}<div><b>${escapeHtml(student.name)}</b><span>이번 플레이에서 확인한 기록</span><p>${details.map(escapeHtml).join(" · ") || "이야기에서 마주침"}</p></div></div>`;
   }).join("");
   const missingIds = STUDENTS.map((student) => student.id).filter((id) => !data.activeStudents.includes(id));
-  const promises = data.promises.length ? data.promises.map((promise) => `<li><b>${escapeHtml(humanName(promise.studentId))}</b> — ${escapeHtml(promise.label)} <span class="promise-status ${promise.status}">${promise.status === "kept" ? "지킴" : promise.status === "rescheduled" ? "다시 약속함" : "아직 남음"}</span></li>`).join("") : "<li>오늘 기록된 별도 약속은 없습니다.</li>";
+  const promiseLabels = { kept: "이행함", rescheduled: "다시 약속함", unkept: "이번 하루에는 이행하지 못함", open: "아직 남아 있음" };
+  const promises = data.promises.length ? data.promises.map((promise) => `<li><b>${escapeHtml(humanName(promise.studentId))}</b> — ${escapeHtml(promise.label)} <span class="promise-status ${promise.status}">${promiseLabels[promise.status] || "상태 확인 필요"}</span></li>`).join("") : "<li>오늘 기록된 별도 약속은 없습니다.</li>";
   const unresolved = data.unresolved.length ? data.unresolved.map((item) => `<li><b>${escapeHtml(humanName(item.studentId))}</b> — ${escapeHtml(item.text)}</li>`).join("") : "<li>기록된 미해결 상황은 없습니다. 다음 수업에서 새롭게 확인할 내용이 있을 수 있어요.</li>";
   const perspectives = missingIds.length ? `${missingIds.map(humanName).join(", ")}의 이야기는 이번 경로에서 충분히 만나지 못했습니다. 모든 학생을 한 번에 살피기 어려웠던 이유와 다음에 누구에게 다가갈지 생각해볼 수 있습니다.` : "여러 학생의 이야기를 들었지만, 직접 말하지 않은 아이에게도 남은 생각이 있을 수 있습니다.";
   const ending = state.flags.endedWithSoraPlan ? "소라가 정한 참여 방법으로 하루를 마쳤습니다." : state.flags.endedWithDoyunPlan ? "도윤 모둠의 관찰 방법을 다음 수업으로 이어가며 마쳤습니다." : state.flags.endedWithQuestion ? "학생들의 질문을 다음 관찰로 남기며 마쳤습니다." : state.flags.endedWithClassNote ? "남은 질문을 기록하고 수업을 마쳤습니다." : "오늘의 수업을 마치고 내일 이어갈 단서를 남겼습니다.";
@@ -228,7 +307,20 @@ export function renderGuide(root) {
 }
 
 export function renderPause(root) {
-  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">잠시, 숨 고르기</h2><p>교실의 시간은 멈췄어요.<br>이야기는 이 자리에서 기다리고 있습니다.</p><div class="pause-buttons"><button data-action="resume">교실로 돌아가기</button><button data-action="restart">이야기 처음부터</button><button data-action="home">첫 화면으로</button></div></div></div>`;
+  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="pause-panel"><h2 id="pauseTitle">잠시, 숨 고르기</h2><p>교실의 시간은 멈췄어요.<br>이야기는 이 자리에서 기다리고 있습니다.</p><div class="pause-buttons"><button data-action="resume">교실로 돌아가기</button><button data-action="settings">환경 설정</button><button data-action="restart">이야기 처음부터</button><button data-action="home">첫 화면으로</button></div></div></div>`;
+}
+
+export function renderSettings(root, preferences) {
+  root.innerHTML = `<div class="veil" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="pause-panel settings-panel"><h2 id="settingsTitle">환경 설정</h2><p>화면 효과와 소리 크기를 조정할 수 있어요.</p>
+    <label class="setting-row"><span><b>효과음</b><small>선택과 화면 조작에 짧은 소리를 재생합니다</small></span><input type="checkbox" data-setting="sound" ${preferences.sound ? "checked" : ""}></label>
+    <label class="setting-row setting-volume"><span><b>소리 크기</b><small>효과음 음량</small></span><input type="range" min="0" max="100" value="${preferences.volume}" data-setting="volume"></label>
+    <label class="setting-row"><span><b>움직임 줄이기</b><small>대사 효과와 화면 전환을 간단하게 표시합니다</small></span><input type="checkbox" data-setting="reduceMotion" ${preferences.reduceMotion ? "checked" : ""}></label>
+    <div class="pause-buttons"><button data-action="fullscreen">전체 화면 전환</button><button data-action="closeOverlay">닫기</button></div></div></div>`;
+}
+
+export function renderTimeTransition(root, message, time, background = "after-school") {
+  const image = BACKGROUNDS[background] || BACKGROUNDS["classroom-after-school"];
+  root.innerHTML = `<div class="day-veil" role="dialog" aria-modal="true" aria-labelledby="dayTransitionTitle"><div class="day-card" style="--transition-image:url('${image}')"><span class="day-card-kicker">학교의 하루는 계속 흘러갑니다</span><h2 id="dayTransitionTitle">그사이의 시간</h2><p>${escapeHtml(message)}</p><span class="day-card-time">${escapeHtml(time)}</span><button class="continue-button" data-action="continueTransition">이어서 보기　→</button></div></div>`;
 }
 
 export { STORY };
