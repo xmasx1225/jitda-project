@@ -129,6 +129,7 @@ function renderCurrentGame() {
     decisions,
     history: game.history.map(({ sceneId, scene, type, choice, result, time }) => ({ sceneId, scene, type, choice, result, time })),
     flags: { ...game.flags },
+    ...(game.classroomDynamics ? { dynamics: { seed: game.classroomDynamics.seed, log: structuredClone(game.classroomDynamics.log), events: [...game.classroomDynamics.seenEvents] } } : {}),
     ...(game.labCase ? { questions: game.history.filter((event) => event.type === "interaction" && event.sceneId === "case.open").map(({ choice, result, time }) => ({ question: choice, result, time })), labCase: structuredClone(game.labCase) } : {}),
   };
   game.previousRun = previous || null;

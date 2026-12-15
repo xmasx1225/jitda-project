@@ -3,6 +3,7 @@ import { STORY } from "./scenarios.js";
 import { EXTRA_SCENARIOS } from "./scenarios-extra.js";
 import { createLabCaseState } from "./lab-case.js";
 import { createDayPlan, updateDayTask } from "./day-sim.js";
+import { advanceClassroomDynamics, applyTeacherAction, buildDynamicsJournal, createClassroomDynamics, selectDynamicEvent } from "./classroom-dynamics.js";
 
 export const SCENARIOS = [STORY, ...EXTRA_SCENARIOS];
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenario]));
@@ -254,6 +255,8 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     caseEvidence: [],
     labCase: scenario.mode === "lab" ? createLabCaseState(scenario.scenes[scenario.start]?.text, scenario.labProfile || {}) : null,
     dayPlan: scenario.id === "day-one-classroom" ? createDayPlan() : null,
+    classroomDynamics: scenario.id === "day-one-classroom" ? createClassroomDynamics() : null,
+    dynamicScenes: {},
     journalNote: "",
     runId: `${scenario.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sceneSnapshots: {},
@@ -289,7 +292,7 @@ export function getCurrentTime(state) {
   return `${period} ${hour12}:${String(minute).padStart(2, "0")}`;
 }
 
-export function getScene(state) { return getScenario(state).scenes[state.sceneId] || null; }
+export function getScene(state) { return state.dynamicScenes?.[state.sceneId] || getScenario(state).scenes[state.sceneId] || null; }
 
 export function getAvailableInteractions(state) {
   const scene = getScene(state);
@@ -314,8 +317,17 @@ function saveSceneSnapshot(state, sceneId) {
 export function enterScene(state, sceneId) {
   const story = getScenario(state);
   if (sceneId === "journal") return finishGame(state);
-  let scene = story.scenes[sceneId];
+  let scene = state.dynamicScenes?.[sceneId] || null;
   let resolvedId = sceneId;
+  if (!state.dynamicScenes?.[sceneId]) {
+    const event = selectDynamicEvent(state, sceneId);
+    if (event) {
+      state.dynamicScenes[event.id] = event;
+      scene = event;
+      resolvedId = event.id;
+    }
+  }
+  scene ||= story.scenes[sceneId];
   if (!scene) {
     state.teacherNotes.push(`이동할 장면(${sceneId})을 찾지 못해 안전하게 하루를 마무리했습니다.`);
     if (sceneId !== story.safeEnding && story.scenes[story.safeEnding]) return enterScene(state, story.safeEnding);
@@ -356,7 +368,8 @@ export function enterScene(state, sceneId) {
     state.actionRemaining = 0;
   }
   state.interactionTarget = null;
-  recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: resolvedId === story.start && state.dayPlan ? "등교해 하루를 시작함" : "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
+  advanceClassroomDynamics(state, scene);
+  recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: state.dynamicScenes?.[resolvedId] ? "dynamic-event" : "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: resolvedId === story.start && state.dayPlan ? "등교해 하루를 시작함" : state.dynamicScenes?.[resolvedId] ? "학생의 상태와 이전 경험에 따라 새 사건이 발생함" : "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
   saveSceneSnapshot(state, resolvedId);
   return { ok: true, ended: false };
 }
@@ -378,14 +391,15 @@ export function selectChoice(state, choiceId) {
   const nextId = route.id;
   state.elapsedMinutes += cost;
   applyEffect(state, choice.effect);
+  const dynamicReaction = applyTeacherAction(state, choice.agentAction || choice.id, scene);
   if (choice.effect?.design) state.designLog.push({ sceneId: scene.id, choice: choice.label, ...choice.effect.design });
   const reaction = {
     focus: choice.effect?.students ? Object.keys(choice.effect.students)[0] : scene.cast?.[0],
     mood: Object.values(choice.effect?.students || {}).some((patch) => patch.relationship > 0) ? "warm" : "thoughtful",
-    text: choice.result,
+    text: dynamicReaction?.response ? `${choice.result} ${dynamicReaction.response}` : choice.result,
     thought: choice.perspective || "잠시 뒤, 교실의 다음 순간을 마주합니다.",
   };
-  recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "choice", speaker: "교사", choice: choice.label, result: choice.result, nextId, cost, students: Object.keys(choice.effect?.students || {}), design: choice.effect?.design || null, alternatives: scene.choices.filter((item) => item.id !== choiceId).map((item) => item.label) });
+  recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "choice", speaker: "교사", choice: choice.label, result: dynamicReaction?.response ? `${choice.result} ${dynamicReaction.response}` : choice.result, nextId, cost, students: [...new Set([...Object.keys(choice.effect?.students || {}), ...(dynamicReaction ? [dynamicReaction.focus] : [])])], design: choice.effect?.design || null, dynamic: dynamicReaction?.entry || null, alternatives: scene.choices.filter((item) => item.id !== choiceId).map((item) => item.label) });
   state.phase = "reaction";
   state.lastReaction = reaction;
   state.pendingNext = nextId;
@@ -421,11 +435,13 @@ export function performInteraction(state, actionId) {
       entry.questionId ||= action.id;
     }
   }
-  recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "interaction", speaker: action.target === "teacherDesk" ? "교사" : "교실", choice: action.label, result: actionText, target: action.target, cost: action.cost, students: Object.keys(action.effect?.students || {}), infoType: action.infoType || null });
+  const dynamicReaction = applyTeacherAction(state, action.agentAction || action.id, scene);
+  const interactionText = dynamicReaction?.response ? `${actionText} ${dynamicReaction.response}` : actionText;
+  recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "interaction", speaker: action.target === "teacherDesk" ? "교사" : "교실", choice: action.label, result: interactionText, target: action.target, cost: action.cost, students: [...new Set([...Object.keys(action.effect?.students || {}), ...(dynamicReaction ? [dynamicReaction.focus] : [])])], dynamic: dynamicReaction?.entry || null, infoType: action.infoType || null });
   const left = scene.investigation ? state.actionRemaining : state.freeRemaining;
   const leftLabel = scene.investigation ? "확인 행동" : "쉬는 시간";
   state.interactionResult = true;
-  state.lastReaction = { focus: action.target, mood: "warm", text: actionText, thought: `${action.cost}분 사용 · ${leftLabel} ${left}분 남음` };
+  state.lastReaction = { focus: dynamicReaction?.focus || action.target, mood: dynamicReaction?.mood || "warm", text: interactionText, thought: `${action.cost}분 사용 · ${leftLabel} ${left}분 남음` };
   state.interactionTarget = action.target;
   return { ok: true, action };
 }
@@ -513,6 +529,7 @@ export function getJournalData(state) {
     caseEvidence: state.caseEvidence,
     labCase: state.labCase,
     dayPlan: state.dayPlan,
+    classroomDynamics: buildDynamicsJournal(state),
     checkedInfo: state.checkedInfo,
     snapshots: Object.keys(state.sceneSnapshots || {}),
     previousRun: state.previousRun || null,

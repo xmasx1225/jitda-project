@@ -150,6 +150,120 @@ test("day starts with timed morning preparation and a checked science supply cha
   assert.ok(!getScene(state).text.includes("종이가 한 장 모자란다"));
 });
 
+function reachSoraRecessResponse(checkInFirst) {
+  const state = beginGame("day");
+  if (checkInFirst) performInteraction(state, "morning-sora");
+  continueStory(state);
+  selectChoice(state, "whole-class");
+  continueStory(state);
+  selectChoice(state, "give-role-menu");
+  continueStory(state);
+  assert.equal(state.sceneId, "break.open");
+  const result = performInteraction(state, "sora");
+  assert.equal(result.ok, true);
+  return { state, result: state.history.at(-1).result };
+}
+
+test("same Sora check-in produces a deterministic response shaped by earlier experience", () => {
+  const first = reachSoraRecessResponse(false);
+  const repeated = reachSoraRecessResponse(false);
+  const remembered = reachSoraRecessResponse(true);
+  assert.equal(first.result, repeated.result);
+  assert.notEqual(first.result, remembered.result);
+  assert.match(remembered.result, /아침에 선생님이 그림을 봐주셨잖아요/);
+  assert.equal(first.state.classroomDynamics.seed, remembered.state.classroomDynamics.seed);
+  assert.ok(remembered.state.classroomDynamics.students.sora.memories.length > first.state.classroomDynamics.students.sora.memories.length);
+});
+
+test("a classroom decision updates only present peers and creates a student-led follow-up event", () => {
+  const state = beginGame("day");
+  performInteraction(state, "morning-sora");
+  performInteraction(state, "morning-materials");
+  continueStory(state);
+  const peerBefore = state.students.doyun.peers.minjae;
+  selectChoice(state, "support-group");
+  assert.ok(state.students.doyun.peers.minjae > peerBefore);
+  assert.ok(state.classroomDynamics.students.minjae.actions.length > 0);
+
+  continueStory(state);
+  selectChoice(state, "ready-peer-method");
+  continueStory(state);
+  selectChoice(state, "three-way-compare");
+  continueStory(state);
+  selectChoice(state, "close-doyun");
+  continueStory(state);
+  assert.equal(state.sceneId, "dynamic.sora-request");
+  selectChoice(state, "dynamic-sora-ask-choice");
+  continueStory(state);
+  selectChoice(state, "math-check-in");
+  continueStory(state);
+  selectChoice(state, "math-one-sixth");
+  continueStory(state);
+  assert.equal(state.sceneId, "lunch.open");
+  assert.ok(state.history.some((event) => event.type === "dynamic-event"));
+  assert.equal(state.history.find((event) => event.type === "dynamic-event").sceneId, "dynamic.sora-request");
+  assert.match(state.dynamicScenes["dynamic.sora-request"].text, /그림을 먼저 보여드리는 게 편하다고/);
+});
+
+test("dynamic promise returns later and replay restores the exact agent state", () => {
+  const state = beginGame("day");
+  performInteraction(state, "morning-sora");
+  continueStory(state);
+  selectChoice(state, "whole-class");
+  continueStory(state);
+  selectChoice(state, "give-role-menu");
+  continueStory(state);
+  continueStory(state);
+  selectChoice(state, "teacher-assign");
+  continueStory(state);
+  selectChoice(state, "end-on-time");
+  continueStory(state);
+  selectChoice(state, "close-class");
+  continueStory(state);
+  assert.equal(state.sceneId, "dynamic.sora-request");
+  selectChoice(state, "dynamic-sora-defer-choice");
+  continueStory(state);
+  assert.equal(state.sceneId, "math.open");
+  const snapshot = structuredClone(state.classroomDynamics);
+  assert.ok(state.sceneSnapshots["math.open"]);
+  selectChoice(state, "math-check-in");
+  continueStory(state);
+  selectChoice(state, "math-one-sixth");
+  continueStory(state);
+  performInteraction(state, "lunch-rest");
+  continueStory(state);
+  assert.equal(state.sceneId, "afternoon.open");
+  selectChoice(state, "afternoon-shared-plan");
+  continueStory(state);
+  selectChoice(state, "afternoon-check-voices");
+  continueStory(state);
+  assert.equal(state.sceneId, "dynamic.sora-followup");
+  assert.equal(state.promises.find((promise) => promise.id === "dynamic-promise-sora").status, "open");
+  selectChoice(state, "dynamic-sora-followup-keep");
+  assert.equal(state.promises.find((promise) => promise.id === "dynamic-promise-sora").status, "kept");
+
+  const replay = replayAtScene(state, "math.open");
+  assert.equal(replay.ok, true);
+  assert.deepEqual(replay.state.classroomDynamics, snapshot);
+  assert.ok(replay.state.classroomDynamics.seenEvents.includes("sora-request"));
+  assert.equal(replay.state.dynamicScenes["dynamic.sora-request"].id, "dynamic.sora-request");
+});
+
+test("an unresolved learning need can produce a later Doyun request and a different follow-up", () => {
+  const state = beginGame("day");
+  performInteraction(state, "morning-materials");
+  continueStory(state);
+  selectChoice(state, "support-group");
+  state.students.doyun.unresolved.push("분수 막대의 첫 단계를 다음 활동에서 확인");
+  const arrived = enterScene(state, "afternoon.open");
+  assert.equal(arrived.ok, true);
+  assert.equal(state.sceneId, "dynamic.doyun-request");
+  assert.match(getScene(state).text, /손으로 먼저 해보니까 도움이 됐어요/);
+  selectChoice(state, "dynamic-doyun-ask-choice");
+  assert.match(state.lastReaction.text, /제가 먼저 풀어볼게요|분수 막대|민재랑 풀이/);
+  assert.equal(state.flags.doyunSupportChosen, true);
+});
+
 test("day carries science, math, lunch choices, appointments, and rest into a reflective 4:30 wrap", () => {
   const state = beginGame("day");
   performInteraction(state, "morning-materials");

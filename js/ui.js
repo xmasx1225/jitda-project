@@ -461,17 +461,22 @@ export function renderJournal(app, state) {
   const daySchedule = data.dayPlan ? getDayScheduleView({ ...state, currentTime: data.finalTime }) : [];
   const dayScheduleMarkup = data.dayPlan ? `<section class="journal-section"><h2>오늘의 일과 시간표</h2><ol class="day-journal-schedule">${daySchedule.map((item) => `<li class="${item.status === "진행 중" ? "active" : item.status === "지나감" ? "passed" : ""}"><time>${String(Math.floor(item.at / 60)).padStart(2, "0")}:${String(item.at % 60).padStart(2, "0")}</time><span>${escapeHtml(item.label)}</span><small>${item.status}</small></li>`).join("")}</ol></section>` : "";
   const dayTaskMarkup = data.dayPlan ? `<section class="journal-section"><h2>하루의 할 일과 약속</h2><div class="day-task-list">${data.dayPlan.tasks.map((task) => `<article class="day-task-card ${task.status}"><div><b>${escapeHtml(task.label)}</b><span>${escapeHtml(task.timing)} · ${task.status === "done" ? "기록됨" : task.status === "deferred" ? "다음 시점으로 조정" : "이어갈 수 있음"}</span></div>${task.note ? `<p>${escapeHtml(task.note)}</p>` : ""}</article>`).join("")}</div><h3>학생과의 약속</h3><ul class="journal-list">${promises}</ul></section><section class="journal-section"><h2>동료와의 협력 및 휴식</h2><ul class="journal-list">${data.dayPlan.colleagueCollaborations.length ? data.dayPlan.colleagueCollaborations.map((item) => `<li>${escapeHtml(item.label)} · ${escapeHtml(item.time)}</li>`).join("") : "<li>이번 플레이에서 별도 협력 기록은 없습니다.</li>"}<li>${data.dayPlan.restTaken ? "하루 중 잠시 쉬는 시간을 가졌습니다." : "휴식 행동을 선택하지 않았습니다. 한 가지 경로의 기록이며 교사의 전문성을 평가하지 않습니다."}</li></ul></section>` : "";
+  const dynamics = data.classroomDynamics;
+  const dynamicNames = { sora: "소라", jiwoo: "지우", minjae: "민재", doyun: "도윤" };
+  const dynamicEventNames = { "sora-request": "소라가 이전 대화를 기억하고 참여 방법을 먼저 요청함", "sora-followup": "소라와 미뤄 둔 약속을 다시 확인함", "doyun-request": "도윤이 이전 지원 경험을 바탕으로 도움을 요청함" };
+  const dynamicsMarkup = dynamics ? `<section class="journal-section"><h2>선택이 다음 반응으로 이어진 과정</h2><p>이번 경로에서 관련된 학생의 반응과 주변 학생에게 연결된 영향을 정리했습니다. 이는 규칙 기반 시뮬레이션의 한 가지 가능성입니다.</p>${dynamics.reactions.length ? `<ul class="journal-list">${dynamics.reactions.map((item) => `<li><b>${escapeHtml(dynamicNames[item.target] || "교실")}</b> — ${escapeHtml(item.response)}${item.relatedStudents?.length ? `<br><small>함께 영향을 받은 학생: ${item.relatedStudents.map((id) => escapeHtml(dynamicNames[id] || id)).join(" · ")}</small>` : ""}</li>`).join("")}</ul>` : "<p>이번 경로에서는 동적 반응 기록이 없습니다.</p>"}<h3>새로 발생하거나 다시 이어진 사건</h3><ul class="journal-list">${dynamics.events.length ? dynamics.events.map((id) => `<li>${escapeHtml(dynamicEventNames[id] || id)}</li>`).join("") : "<li>조건을 충족해 추가된 사건은 없습니다.</li>"}</ul><h3>남은 요청과 다음 지원</h3><ul class="journal-list">${dynamics.openNeeds.length ? dynamics.openNeeds.map((item) => `<li><b>${escapeHtml(dynamicNames[item.studentId] || item.studentId)}</b> — ${escapeHtml(item.text)}</li>`).join("") : "<li>기록된 미해결 요청은 없습니다. 확인하지 못한 생각이 없다고 단정하지는 않습니다.</li>"}<li>${escapeHtml(dynamics.nextSupport)}</li></ul><p class="fiction-reminder">확인한 대사·행동과 아직 모르는 학생의 생각을 구분해 주세요. 내부 상태값은 게임 진행용이며 실제 학생을 측정하거나 진단하지 않습니다.</p></section>` : "";
   app.innerHTML = `<section class="screen journal-screen"><article class="journal"><span class="journal-stamp">5학년 2반 · 하루의 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">${escapeHtml(state.modeName)}　·　${escapeHtml(data.finalTime)}에 하루를 마치며</div>
     <p class="journal-opening">${escapeHtml(ending)} 이 기록은 이번 플레이에서 실제로 지나온 장면과 선택을 바탕으로 정리했습니다.</p>
     ${dayScheduleMarkup}
     <section class="journal-section"><h2>오늘 지나온 시간</h2><div class="journal-timeline">${data.history.map(eventLine).join("")}</div></section>
+    ${dynamicsMarkup}
     ${dayTaskMarkup}
     <section class="journal-section"><h2>학생과 나눈 이야기</h2><div class="journal-students">${activeStudents || "<p>이번 경로에서 개별 상호작용한 학생은 없습니다.</p>"}</div></section>
     <section class="journal-section"><h2>남아 있는 약속</h2><ul class="journal-list">${promises}</ul></section>
     <section class="journal-section"><h2>아직 해결되지 않은 상황</h2><ul class="journal-list">${unresolved}</ul></section>
     ${data.teacherNotes.length ? `<section class="journal-section"><h2>교탁에 남긴 메모</h2><ul class="journal-list">${data.teacherNotes.map((note) => `<li>${escapeHtml(note)}</li>`).join("")}</ul></section>` : ""}
     <section class="journal-section"><h2>이번에는 충분히 만나지 못한 관점</h2><p>${escapeHtml(perspectives)}</p></section>
-    <section class="journal-section"><h2>다른 길을 상상해 보기</h2><p>이번 플레이에서 선택하지 않은 행동은 다른 학생, 장소, 사건으로 이어질 수 있었습니다. 같은 수업을 다시 시작하면 다른 학생에게 먼저 다가가거나, 쉬는 시간에 다른 공간을 눌러 새로운 장면을 확인해 보세요.</p>${renderRunComparison(data.previousRun, dayDecisions)}</section>
+    <section class="journal-section"><h2>다른 길을 상상해 보기</h2><p>이번 플레이에서 선택하지 않은 행동은 다른 학생, 장소, 사건으로 이어질 수 있었습니다. 같은 수업을 다시 시작하면 다른 학생에게 먼저 다가가거나, 쉬는 시간에 다른 공간을 눌러 새로운 장면을 확인해 보세요.</p>${renderRunComparison(data.previousRun, dayDecisions, dynamics)}</section>
     <section class="journal-section"><h2>내가 남기는 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="오늘 선택할 때 중요하게 생각한 점, 다음에 다시 살펴보고 싶은 장면을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     <section class="journal-section"><h2>다음에 생각해 볼 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
     ${renderReplayButtons(data)}
@@ -486,12 +491,24 @@ function renderReplayButtons(data) {
   return `<section class="journal-section"><h2>다른 갈래 다시 경험하기</h2><p>이 플레이에서 지나온 장면부터 다시 시작할 수 있어요.</p><div class="replay-points">${replayable.slice(0, 6).map((sceneId) => `<button data-replay-scene="${escapeHtml(sceneId)}">${escapeHtml(data.scenario.scenes[sceneId]?.period || sceneId)}부터 다시</button>`).join("")}</div></section>`;
 }
 
-function renderRunComparison(previousRun, currentDecisions) {
+function renderRunComparison(previousRun, currentDecisions, currentDynamics = null) {
   if (!previousRun) return `<p>같은 이야기를 다시 플레이하면 이번 선택과 이전 경로를 나란히 비교할 수 있습니다.</p>`;
   const previous = previousRun.decisions || [];
   const current = currentDecisions || [];
   const changed = current.filter((entry, index) => entry.choice !== previous[index]?.choice);
-  return `<div class="run-compare"><div><b>이전 플레이</b><p>${previous.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><div><b>이번 플레이</b><p>${current.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><small>${changed.length ? `다르게 선택한 지점 ${changed.length}곳 · 이어진 사건도 달라질 수 있습니다.` : "이번 경로의 선택이 이전 플레이와 같습니다."}</small></div>`;
+  const dynamicComparison = currentDynamics ? (() => {
+    const oldDynamics = previousRun.dynamics;
+    if (!oldDynamics) return `<small>동적 학생 반응은 이번 플레이부터 기록되어 이전 경로와 비교할 과거 반응이 없습니다.</small>`;
+    const labels = { "sora-request": "소라의 참여 방법 요청", "sora-followup": "소라와의 약속 확인", "doyun-request": "도윤의 학습 도움 요청" };
+    const oldEvents = oldDynamics.events || [];
+    const nextEvents = currentDynamics.events || [];
+    const oldResponses = (oldDynamics.log || []).filter((item) => item.response).map((item) => item.response);
+    const nextResponses = (currentDynamics.reactions || []).map((item) => item.response);
+    const listEvents = (items) => items.length ? items.map((id) => labels[id] || id).join(" · ") : "추가 사건 없음";
+    const listResponses = (items) => items.length ? items.slice(0, 2).map((text) => `“${escapeHtml(text)}”`).join(" / ") : "기록된 동적 대사 없음";
+    return `<small>추가 사건 · 이전: ${escapeHtml(listEvents(oldEvents))} / 이번: ${escapeHtml(listEvents(nextEvents))}</small><small>학생 반응 · 이전: ${listResponses(oldResponses)} / 이번: ${listResponses(nextResponses)}</small>`;
+  })() : "";
+  return `<div class="run-compare"><div><b>이전 플레이</b><p>${previous.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><div><b>이번 플레이</b><p>${current.map((entry) => escapeHtml(entry.choice)).join(" → ") || "선택 기록 없음"}</p></div><small>${changed.length ? `다르게 선택한 지점 ${changed.length}곳 · 이어진 사건도 달라질 수 있습니다.` : "이번 경로의 선택이 이전 플레이와 같습니다."}</small>${dynamicComparison}</div>`;
 }
 
 function renderRehearsalJournal(app, state, data) {
