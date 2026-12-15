@@ -56,6 +56,7 @@ button:disabled { cursor: default; }
 .menu-choice .menu-sub { display: block; color: #b7b99e; font: 10px "Noto Sans KR", sans-serif; margin-top: 2px; font-weight: 400; }
 .title-footer { display: flex; align-items: end; justify-content: space-between; color: #ded2b2a8; font-size: 10px; }
 .fiction-note { max-width: 510px; line-height: 1.7; }
+.title-credits { max-width: 420px; text-align: right; line-height: 1.7; font-size: 9px; }
 .pixel-moon { color: #e3c875; font-size: 15px; margin-right: 6px; }
 
 /* 이야기 선택 및 인물 소개 */
@@ -381,6 +382,15 @@ button:disabled { cursor: default; }
 /* 일시정지 및 교사 일지 */
 .veil { position: fixed; inset: 0; z-index: 20; background: #17231de0; display: grid; place-items: center; padding: 20px; animation: appear .2s ease both; }
 .pause-panel { width: min(440px, 100%); padding: 28px; background: #e8dfc9; border: 5px solid #554936; box-shadow: 6px 7px #121b16; color: #30372f; text-align: center; }
+.guide-panel { width: min(760px, 100%); max-height: calc(100svh - 40px); overflow-y: auto; text-align: left; }
+.guide-panel h2 { text-align: center; }
+.guide-panel .guide-lead { color: #53614b; font-weight: 600; }
+.guide-section { border-top: 1px solid #c9bda1; padding-top: 12px; margin-top: 15px; }
+.guide-section h3 { margin: 0 0 7px; color: #53684c; font: 700 15px "Gowun Batang", serif; }
+.guide-section ul { margin: 0; padding-left: 19px; color: #666454; font-size: 10px; line-height: 1.85; }
+.guide-section li + li { margin-top: 4px; }
+.guide-process { margin: 10px 0 0 !important; padding: 9px 11px; background: #eee7d6; color: #58684d !important; font-weight: 600; }
+.guide-credit { border-top: 1px solid #c9bda1; padding-top: 12px; margin: 18px 0 14px !important; font-size: 9px !important; }
 .pause-panel h2 { margin: 0 0 7px; font: 700 25px "Gowun Batang", serif; }
 .pause-panel p { color: #77715f; font-size: 11px; line-height: 1.8; margin: 0 0 19px; }
 .pause-buttons { display: grid; gap: 8px; }
