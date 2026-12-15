@@ -17,6 +17,7 @@ function expressionLabel(expression) {
 
 const BACKGROUNDS = {
   "classroom-main": "/ai-images/classroom-scene.webp", morning: "/ai-images/classroom-scene.webp",
+  "classroom-explore": "/ai-images/classroom-explore-quarterview.webp",
   sunny: "/ai-images/classroom-window-side.webp", "window-group": "/ai-images/classroom-window-side.webp",
   "rear-group": "/ai-images/classroom-window-side.webp", recess: "/ai-images/school-hallway.webp", hallway: "/ai-images/school-hallway.webp",
   "classroom-recess": "/ai-images/classroom-scene.webp", afternoon: "/ai-images/classroom-window-side.webp",
@@ -207,7 +208,41 @@ const SCENE_STAGING = {
   "ai.wrap": { teacher: [8, 0, .8], sora: [29, 16, .62], minjae: [50, 5, .9], doyun: [73, 16, .62] },
 };
 
+const EXPLORE_SPACES = {
+  "classroom-explore": {
+    relaxed: {
+      sora: { id: "window-side", x: 26, y: 58, size: .64, depth: 58, interactable: true, purpose: "창가 책상에서 그림 정리" },
+      jiwoo: { id: "sora-neighbor", x: 36, y: 66, size: .62, depth: 66, interactable: true, purpose: "소라 곁에서 대화" },
+      doyun: { id: "group-desk-right", x: 72, y: 57, size: .63, depth: 57, interactable: true, purpose: "오른쪽 모둠 책상 살펴보기" },
+      yuchan: { id: "door-side-aisle", x: 60, y: 74, size: .7, depth: 74, interactable: true, purpose: "통로에서 친구들과 이야기" },
+    },
+    "sora-followup": {
+      sora: { id: "window-side", x: 28, y: 57, size: .65, depth: 57, interactable: true, purpose: "창가에서 그림을 정리" },
+      jiwoo: { id: "sora-neighbor", x: 38, y: 65, size: .63, depth: 65, interactable: true, purpose: "소라에게 가까이 다가옴" },
+      doyun: { id: "group-desk-right", x: 72, y: 57, size: .63, depth: 57, interactable: true, purpose: "모둠 책상 근처에서 결과 확인" },
+      yuchan: { id: "door-side-aisle", x: 60, y: 74, size: .7, depth: 74, interactable: true, purpose: "통로를 지나며 친구들과 이야기" },
+    },
+    "doyun-followup": {
+      sora: { id: "window-side", x: 24, y: 59, size: .64, depth: 59, interactable: true, purpose: "창가 쪽에서 그림을 정리" },
+      jiwoo: { id: "sora-neighbor", x: 34, y: 67, size: .63, depth: 67, interactable: true, purpose: "창가 모둠에서 함께 이야기" },
+      doyun: { id: "group-desk-right", x: 70, y: 57, size: .63, depth: 57, interactable: true, purpose: "모둠 책상에서 관찰 결과 확인" },
+      yuchan: { id: "doyun-neighbor", x: 60, y: 73, size: .69, depth: 73, interactable: true, purpose: "통로 쪽에서 결과를 나눔" },
+    },
+  },
+};
+
+function exploreSlots(scene, state) {
+  const spaces = EXPLORE_SPACES["classroom-explore"];
+  if (state.flags.soraDrawing || state.flags.soraHeard) return spaces["sora-followup"];
+  if (state.flags.doyunSupported || state.flags.materialShared || state.flags.oralObservation) return spaces["doyun-followup"];
+  return spaces.relaxed;
+}
+
 function stagePosition(scene, state, student, index) {
+  if (scene.freeExplore && !scene.investigation) {
+    const slot = exploreSlots(scene, state)[student.id];
+    if (slot) return { x: slot.x, bottom: 100 - slot.y, scale: slot.size, depth: slot.depth, slotId: slot.id, interactable: slot.interactable, purpose: slot.purpose };
+  }
   let layout = SCENE_STAGING[scene.id] || {};
   if (scene.id === "break.open") {
     const soraObserved = state.flags.soraDrawing || state.flags.soraHeard;
@@ -266,7 +301,7 @@ function renderCharacters(scene, state) {
     const isFocus = mainSpeaker === id;
     const position = stagePosition(scene, state, student, index);
     const expression = derivedExpression(student, studentState, isFocus);
-    return `<div class="explore-character ${isFocus ? "is-target" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}">${spriteSvg(student, expression)}</div>`;
+    return `<div class="explore-character ${isFocus ? "is-target" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}" data-slot="${escapeHtml(position.slotId || "classroom-stage")}" title="${escapeHtml(position.purpose || student.name)}">${spriteSvg(student, expression)}</div>`;
   }).join("");
   return cast;
 }
@@ -281,7 +316,8 @@ function hotspotMarkup(scene, state) {
     const index = scene.cast.indexOf(id);
     const position = stagePosition(scene, state, student, index);
     const checked = state.checkedInfo?.some((key) => key === id || actions.some((item) => item.id === key));
-    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""} ${checked ? "info-checked" : ""} ${state.interactionTarget === id ? "selected-hotspot" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;" data-hotspot="${id}" title="${student.name} · ${hint}" aria-label="${student.name} 학생 살펴보기: ${hint}"><span>${student.name}<small>${checked ? "확인한 정보" : available ? "살펴보기" : "둘러보기"}</small></span></button>`;
+    if (position.interactable === false) return "";
+    return `<button class="hotspot student-hotspot ${available ? "has-action" : ""} ${checked ? "info-checked" : ""} ${state.interactionTarget === id ? "selected-hotspot" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};" data-hotspot="${id}" data-slot="${escapeHtml(position.slotId || "classroom-stage")}" title="${student.name} · ${hint}" aria-label="${student.name} 학생 살펴보기: ${hint}"><span>${student.name}<small>${checked ? "확인한 정보" : available ? "살펴보기" : "둘러보기"}</small></span></button>`;
   });
   const props = [
     { id: "desk", label: "모둠 책상", cls: "hot-desk" },
@@ -358,11 +394,12 @@ export function renderGame(app, state) {
   const reacting = state.phase === "reaction";
   const clock = getCurrentTime(state);
   const type = viewType(scene, state);
+  const useExploreMap = type === "explore" && scene.freeExplore && !scene.investigation;
   const studentsMarkup = renderCharacters(scene, state, reacting);
   const interactions = type === "explore" ? hotspotMarkup(scene, state) : "";
   const background = scene.background || "classroom-main";
   const displayBackground = (type === "explore" || type === "conversation") && state.interactionTarget === "door" ? "hallway" : background;
-  const sceneImage = BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
+  const sceneImage = useExploreMap ? BACKGROUNDS["classroom-explore"] : BACKGROUNDS[displayBackground] || BACKGROUNDS["classroom-main"];
   const focusId = type === "explore" || scene.freeExplore || scene.investigation ? state.interactionTarget : reacting ? state.lastReaction?.focus : scene.speaker;
   const focusStudentIndex = scene.cast?.indexOf(focusId) ?? -1;
   const focusStudent = focusStudentIndex >= 0 ? studentById(focusId) : null;
@@ -372,16 +409,17 @@ export function renderGame(app, state) {
     : renderChoiceControls(state, scene);
   const dialoguePanel = type === "explore" ? dialogue : `<div class="vn-overlay ${type}">${dialogue}</div>`;
   const choices = type === "decision" ? renderDecisionChoices(scene) : "";
+  const stageLayers = useExploreMap
+    ? `<div class="explore-map"><div class="scene-background classroom-explore"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div><div class="game-world"><div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="spriting-stage">${studentsMarkup}</div><div class="foreground-layer" aria-hidden="true"></div></div><div class="scene-caption"><span>${escapeHtml(scene.place)}</span></div>${interactions}</div>`
+    : `<div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div><div class="game-world"><div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="spriting-stage">${studentsMarkup}</div><div class="foreground-layer" aria-hidden="true"></div></div><div class="scene-caption"><span>${escapeHtml(scene.place)}</span></div>${interactions}`;
   app.innerHTML = `<section class="screen game-screen game-screen-v06 view-${type} phase-${scene.investigation ? "investigate" : scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${state.interactionTarget ? "focus-selected" : ""}"><section class="game-canvas scene-enter" aria-label="${escapeHtml(scene.place)} 장면" style="--focus-x:${focusX}%">
-      <div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div>
-      <div class="game-world"><div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="spriting-stage">${studentsMarkup}</div><div class="foreground-layer" aria-hidden="true"></div></div>
-      <div class="scene-caption"><span>${escapeHtml(scene.place)}</span></div>${interactions}${choices}${dialoguePanel}
+      ${stageLayers}${choices}${dialoguePanel}
       <header class="immersive-hud"><div class="hud-story"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div><div class="hud-live" aria-label="현재 교실 상태"><div class="hud-live-item"><small>시각</small><b>${clock}</b></div><i></i><div class="hud-live-item hud-time"><small>남은 활동</small><b>${remainingTime(state)}</b></div><i></i><div class="hud-live-item hud-energy"><small>기운</small>${energyMarkup(state)}</div></div><div class="hud-menu"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="settings" aria-label="환경 설정">⚙</button><button data-action="fullscreen" aria-label="전체 화면">⛶</button></div></header>
       <footer class="canvas-footer"><span>${escapeHtml(state.modeName)}</span><small>${type === "decision" ? "선택 장면" : type === "reaction" ? "반응 장면" : type === "conversation" ? "대화 장면" : "탐색 장면"}</small><span class="keyboard-hint">${type === "decision" ? "1–4 선택" : "클릭/Enter 진행"}</span></footer>
     </section></section>`;
   const stage = app.querySelector(".scene-background");
   stage.style.setProperty("--scene-image", `url("${sceneImage}")`);
-  stage.dataset.background = displayBackground;
+  stage.dataset.background = useExploreMap ? "classroom-explore" : displayBackground;
   stage.dataset.location = scene.place;
   if (state.noTypewriterOnce) {
     state.noTypewriterOnce = false;
