@@ -40,8 +40,8 @@ const app = document.querySelector("#app");
 const overlayRoot = document.querySelector("#overlayRoot");
 let validationErrors = [];
 let game = null;
-let selectedMode = "day";
-let selectedScenarioId = "day-one-classroom";
+let selectedMode = "all";
+let selectedScenarioId = "group-project-rehearsal";
 let customForm = { ...DEFAULT_CUSTOM_FORM, situations: [...DEFAULT_CUSTOM_FORM.situations] };
 let customVariant = 0;
 let customPreview = null;
@@ -499,8 +499,9 @@ app.addEventListener("click", (event) => {
   }
   const scenarioButton = event.target.closest("[data-scenario]");
   if (scenarioButton) {
+    const showAllScenarios = selectedMode === "all";
     selectedScenarioId = scenarioButton.dataset.scenario;
-    selectedMode = getScenario(selectedScenarioId).mode;
+    selectedMode = showAllScenarios ? "all" : getScenario(selectedScenarioId).mode;
     renderSelection(app, selectedMode, selectedScenarioId, getSelectionRuns());
     return;
   }
@@ -699,5 +700,5 @@ validationErrors = Object.values(validateAllScenarios()).flat();
 if (validationErrors.length) {
   app.innerHTML = `<section class="screen journal-screen"><article class="journal"><h1 class="journal-title">이야기 연결을 확인해 주세요</h1><p>${validationErrors.map((error) => `<br>${error}`).join("")}</p></article></section>`;
 } else {
-  renderTitle(app, getSavedRuns(), getSavedNoteCount());
+  renderSelection(app, "all", selectedScenarioId, getSelectionRuns());
 }
