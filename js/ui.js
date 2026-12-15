@@ -169,7 +169,7 @@ const SCENE_STAGING = {
   "lesson.reteach": { harin: [53, 5, .92], sora: [32, 17, .62], minjae: [70, 18, .6] },
   "lesson.sora-noticed": { sora: [49, 5, .96], jiwoo: [34, 17, .62], harin: [66, 18, .61] },
   "lesson.doyun-materials": { doyun: [51, 5, .94], yuchan: [67, 16, .65], sora: [31, 18, .6] },
-  "break.open": { sora: [43, 14, .68], doyun: [57, 8, .79], jiwoo: [48, 20, .62], yuchan: [64, 13, .69] },
+  "break.open": { sora: [42, 8, .72], doyun: [59, 17, .72], jiwoo: [47, 24, .58], yuchan: [64, 2, .62] },
   "second.sora": { sora: [50, 5, .98], jiwoo: [69, 16, .64], harin: [31, 18, .61], minjae: [83, 17, .6] },
   "second.doyun": { doyun: [51, 5, .96], yuchan: [31, 17, .62], narae: [72, 9, .76] },
   "second.class": { harin: [49, 6, .9], minjae: [28, 18, .61], jiwoo: [70, 18, .61], narae: [86, 16, .62] },
@@ -208,7 +208,18 @@ const SCENE_STAGING = {
 };
 
 function stagePosition(scene, state, student, index) {
-  const layout = SCENE_STAGING[scene.id] || {};
+  let layout = SCENE_STAGING[scene.id] || {};
+  if (scene.id === "break.open") {
+    const soraObserved = state.flags.soraDrawing || state.flags.soraHeard;
+    const doyunSupported = state.flags.doyunSupported || state.flags.materialShared || state.flags.oralObservation;
+    if (soraObserved && doyunSupported) {
+      layout = { sora: [42, 7, .8], jiwoo: [48, 17, .65], doyun: [58, 5, .78], yuchan: [64, 14, .66] };
+    } else if (soraObserved) {
+      layout = { sora: [42, 8, .82], jiwoo: [49, 18, .66], doyun: [59, 4, .62], yuchan: [65, 22, .58] };
+    } else if (doyunSupported) {
+      layout = { sora: [41, 4, .64], doyun: [59, 8, .82], jiwoo: [47, 23, .58], yuchan: [65, 16, .68] };
+    }
+  }
   const fallback = [24 + (index * 52 / Math.max(1, scene.cast.length - 1)), 16 - (index % 2) * 7, .62 + (index % 2) * .13];
   let [x, bottom, scale] = layout[student.id] || fallback;
   const focus = state.phase === "reaction" ? state.lastReaction?.focus : scene.speaker;
