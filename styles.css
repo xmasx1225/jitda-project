@@ -617,17 +617,24 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
 .game-screen-v06 .decision-overlay .decision-text { overflow-wrap:anywhere; }
 .game-screen-v06 .interaction-choice { overflow-wrap:anywhere; }
 .game-screen-v06 .hotspot:hover span,.game-screen-v06 .hotspot:focus-visible span { opacity:1; }
-.game-screen-v06.view-explore.phase-explore .explore-map { position:absolute;z-index:1;left:50%;top:50%;width:max(100%,150vh);aspect-ratio:3/2;transform:translate(-50%,-50%);overflow:hidden;isolation:isolate; }
-.game-screen-v06.view-explore.phase-explore .explore-map > .scene-background { inset:0;z-index:0;background-size:100% 100%;background-position:center;filter:none; }
-.game-screen-v06.view-explore.phase-explore .explore-map > .scene-vignette { z-index:1;background:linear-gradient(180deg,#14201943 0%,transparent 17%,transparent 78%,#101a1638 100%); }
-.game-screen-v06.view-explore.phase-explore .explore-map > .scene-light { z-index:2; }
-.game-screen-v06.view-explore.phase-explore .explore-map > .focus-wash { z-index:3; }
-.game-screen-v06.view-explore.phase-explore .explore-map > .game-world { z-index:4; }
-.game-screen-v06.view-explore.phase-explore .explore-map > .scene-caption { z-index:8; }
-.game-screen-v06.view-explore.phase-explore .explore-map .explore-character { height:calc(23% * var(--char-scale));transform:translateX(-50%); }
-.game-screen-v06.view-explore.phase-explore .explore-map .student-hotspot { z-index:calc(40 + var(--char-depth));width:calc(11.5% * var(--char-scale));height:calc(23% * var(--char-scale));transform:translateX(-50%);border-radius:40% 40% 16% 16%; }
-.game-screen-v06.view-explore.phase-explore .explore-map .student-hotspot.has-action::after { top:8%;right:50%; }
-.game-screen-v06.view-explore.phase-explore .explore-map .foreground-layer { height:8%; }
+.game-screen-v06.view-explore .explore-map { position:absolute;z-index:1;inset:0;overflow:hidden;isolation:isolate; }
+.game-screen-v06.view-explore .explore-map > .scene-background { inset:0;z-index:0;background-size:100% 100%;background-position:center;filter:none; }
+.game-screen-v06.view-explore .explore-map > .scene-vignette { z-index:1;background:linear-gradient(180deg,#14201943 0%,transparent 17%,transparent 78%,#101a1638 100%); }
+.game-screen-v06.view-explore .explore-map > .scene-light { z-index:2; }
+.game-screen-v06.view-explore .explore-map > .focus-wash { z-index:3; }
+.game-screen-v06.view-explore .explore-map > .game-world { z-index:4; }
+.game-screen-v06.view-explore .explore-map > .scene-caption { z-index:8; }
+.game-screen-v06.view-explore .explore-map .explore-character { height:calc(23% * var(--char-scale));transform:translateX(-50%); }
+.game-screen-v06.view-explore .explore-map .student-hotspot { z-index:calc(40 + var(--char-depth));width:auto;aspect-ratio:3/4;height:calc(23% * var(--char-scale));transform:translateX(-50%);border-radius:40% 40% 16% 16%; }
+.game-screen-v06.view-explore .explore-map .student-hotspot.has-action::after { top:8%;right:50%; }
+.game-screen-v06.view-explore .explore-map .foreground-layer { height:8%; }
+.game-screen-v06.view-explore .explore-map .explore-character.pose-chatting { transform:translateX(-50%) rotate(-2deg); }
+.game-screen-v06.view-explore .explore-map .explore-character.pose-seat-side { transform:translateX(-50%) rotate(1.5deg); }
+.game-screen-v06.view-explore .explore-map .explore-character.pose-walking { transform:translateX(-50%) rotate(-1deg); }
+.game-screen-v06.view-explore .explore-map .hot-desk { left:66%;top:29%;bottom:auto;width:19%;height:26%; }
+.game-screen-v06.view-explore .explore-map .hot-board { left:31%;top:0;width:38%;height:17%; }
+.game-screen-v06.view-explore .explore-map .hot-teacherdesk { left:21%;top:10%;bottom:auto;width:19%;height:20%; }
+.game-screen-v06.view-explore .explore-map .hot-door { right:0;top:0;width:10%;height:38%; }
 @keyframes portrait-enter { from { transform:translateY(12px) scale(.985); } to { transform:translateY(0) scale(1); } }
 @keyframes vn-arrive { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
 @keyframes scene-crossfade { from { opacity:.55; } to { opacity:1; } }

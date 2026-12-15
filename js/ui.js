@@ -170,7 +170,6 @@ const SCENE_STAGING = {
   "lesson.reteach": { harin: [53, 5, .92], sora: [32, 17, .62], minjae: [70, 18, .6] },
   "lesson.sora-noticed": { sora: [49, 5, .96], jiwoo: [34, 17, .62], harin: [66, 18, .61] },
   "lesson.doyun-materials": { doyun: [51, 5, .94], yuchan: [67, 16, .65], sora: [31, 18, .6] },
-  "break.open": { sora: [42, 8, .72], doyun: [59, 17, .72], jiwoo: [47, 24, .58], yuchan: [64, 2, .62] },
   "second.sora": { sora: [50, 5, .98], jiwoo: [69, 16, .64], harin: [31, 18, .61], minjae: [83, 17, .6] },
   "second.doyun": { doyun: [51, 5, .96], yuchan: [31, 17, .62], narae: [72, 9, .76] },
   "second.class": { harin: [49, 6, .9], minjae: [28, 18, .61], jiwoo: [70, 18, .61], narae: [86, 16, .62] },
@@ -210,51 +209,45 @@ const SCENE_STAGING = {
 
 const EXPLORE_SPACES = {
   "classroom-explore": {
+    anchors: {
+      "window-seat-left": { x: 26, y: 57, depth: 57, scale: .64, pose: "seat-side", interactable: true, purpose: "창가 쪽 자기 자리" },
+      "front-desk-left": { x: 22, y: 84, depth: 84, scale: .78, pose: "seat-side", interactable: true, purpose: "앞쪽 모둠 책상 자리" },
+      "middle-desk-left": { x: 36, y: 61, depth: 61, scale: .68, pose: "chatting", interactable: true, purpose: "왼쪽 모둠 책상 옆" },
+      "middle-desk-right": { x: 64, y: 61, depth: 61, scale: .68, pose: "seat-side", interactable: true, purpose: "오른쪽 모둠 책상 옆" },
+      "back-desk-right": { x: 73, y: 57, depth: 57, scale: .64, pose: "seat-side", interactable: true, purpose: "뒤쪽 모둠 책상 자리" },
+      "front-desk-right": { x: 81, y: 84, depth: 84, scale: .78, pose: "walking", interactable: true, purpose: "앞쪽 오른 모둠 책상 자리" },
+      "teacher-desk-front": { x: 49, y: 39, depth: 39, scale: .58, pose: "waiting", interactable: true, purpose: "교탁 앞에서 기다림" },
+      "bookshelf-side": { x: 87, y: 47, depth: 47, scale: .62, pose: "alone", interactable: true, purpose: "책장 옆에서 자료 살펴보기" },
+      "classroom-door": { x: 91, y: 65, depth: 65, scale: .71, pose: "walking", interactable: true, purpose: "교실 문 근처" },
+    },
     relaxed: {
-      sora: { id: "window-side", x: 26, y: 58, size: .64, depth: 58, interactable: true, purpose: "창가 책상에서 그림 정리" },
-      jiwoo: { id: "sora-neighbor", x: 36, y: 66, size: .62, depth: 66, interactable: true, purpose: "소라 곁에서 대화" },
-      doyun: { id: "group-desk-right", x: 72, y: 57, size: .63, depth: 57, interactable: true, purpose: "오른쪽 모둠 책상 살펴보기" },
-      yuchan: { id: "door-side-aisle", x: 60, y: 74, size: .7, depth: 74, interactable: true, purpose: "통로에서 친구들과 이야기" },
+      sora: "window-seat-left", jiwoo: "middle-desk-left", doyun: "back-desk-right", yuchan: "front-desk-right",
     },
     "sora-followup": {
-      sora: { id: "window-side", x: 28, y: 57, size: .65, depth: 57, interactable: true, purpose: "창가에서 그림을 정리" },
-      jiwoo: { id: "sora-neighbor", x: 38, y: 65, size: .63, depth: 65, interactable: true, purpose: "소라에게 가까이 다가옴" },
-      doyun: { id: "group-desk-right", x: 72, y: 57, size: .63, depth: 57, interactable: true, purpose: "모둠 책상 근처에서 결과 확인" },
-      yuchan: { id: "door-side-aisle", x: 60, y: 74, size: .7, depth: 74, interactable: true, purpose: "통로를 지나며 친구들과 이야기" },
+      sora: "window-seat-left", jiwoo: "middle-desk-left", doyun: "back-desk-right", yuchan: "front-desk-right",
     },
     "doyun-followup": {
-      sora: { id: "window-side", x: 24, y: 59, size: .64, depth: 59, interactable: true, purpose: "창가 쪽에서 그림을 정리" },
-      jiwoo: { id: "sora-neighbor", x: 34, y: 67, size: .63, depth: 67, interactable: true, purpose: "창가 모둠에서 함께 이야기" },
-      doyun: { id: "group-desk-right", x: 70, y: 57, size: .63, depth: 57, interactable: true, purpose: "모둠 책상에서 관찰 결과 확인" },
-      yuchan: { id: "doyun-neighbor", x: 60, y: 73, size: .69, depth: 73, interactable: true, purpose: "통로 쪽에서 결과를 나눔" },
+      sora: "window-seat-left", jiwoo: "middle-desk-left", doyun: "back-desk-right", yuchan: "middle-desk-right",
     },
   },
 };
 
 function exploreSlots(scene, state) {
   const spaces = EXPLORE_SPACES["classroom-explore"];
-  if (state.flags.soraDrawing || state.flags.soraHeard) return spaces["sora-followup"];
-  if (state.flags.doyunSupported || state.flags.materialShared || state.flags.oralObservation) return spaces["doyun-followup"];
-  return spaces.relaxed;
+  const arrangement = state.flags.soraDrawing || state.flags.soraHeard
+    ? spaces["sora-followup"]
+    : state.flags.doyunSupported || state.flags.materialShared || state.flags.oralObservation
+      ? spaces["doyun-followup"]
+      : spaces.relaxed;
+  return Object.fromEntries(Object.entries(arrangement).map(([studentId, anchorId]) => [studentId, { ...spaces.anchors[anchorId], id: anchorId }]));
 }
 
 function stagePosition(scene, state, student, index) {
-  if (scene.freeExplore && !scene.investigation) {
+  if (scene.freeExplore || scene.investigation) {
     const slot = exploreSlots(scene, state)[student.id];
-    if (slot) return { x: slot.x, bottom: 100 - slot.y, scale: slot.size, depth: slot.depth, slotId: slot.id, interactable: slot.interactable, purpose: slot.purpose };
+    if (slot) return { x: slot.x, bottom: 100 - slot.y, scale: slot.scale, depth: slot.depth, slotId: slot.id, pose: slot.pose, interactable: slot.interactable, purpose: slot.purpose };
   }
-  let layout = SCENE_STAGING[scene.id] || {};
-  if (scene.id === "break.open") {
-    const soraObserved = state.flags.soraDrawing || state.flags.soraHeard;
-    const doyunSupported = state.flags.doyunSupported || state.flags.materialShared || state.flags.oralObservation;
-    if (soraObserved && doyunSupported) {
-      layout = { sora: [42, 7, .8], jiwoo: [48, 17, .65], doyun: [58, 5, .78], yuchan: [64, 14, .66] };
-    } else if (soraObserved) {
-      layout = { sora: [42, 8, .82], jiwoo: [49, 18, .66], doyun: [59, 4, .62], yuchan: [65, 22, .58] };
-    } else if (doyunSupported) {
-      layout = { sora: [41, 4, .64], doyun: [59, 8, .82], jiwoo: [47, 23, .58], yuchan: [65, 16, .68] };
-    }
-  }
+  const layout = SCENE_STAGING[scene.id] || {};
   const fallback = [24 + (index * 52 / Math.max(1, scene.cast.length - 1)), 16 - (index % 2) * 7, .62 + (index % 2) * .13];
   let [x, bottom, scale] = layout[student.id] || fallback;
   const focus = state.phase === "reaction" ? state.lastReaction?.focus : scene.speaker;
@@ -301,7 +294,7 @@ function renderCharacters(scene, state) {
     const isFocus = mainSpeaker === id;
     const position = stagePosition(scene, state, student, index);
     const expression = derivedExpression(student, studentState, isFocus);
-    return `<div class="explore-character ${isFocus ? "is-target" : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}" data-slot="${escapeHtml(position.slotId || "classroom-stage")}" title="${escapeHtml(position.purpose || student.name)}">${spriteSvg(student, expression)}</div>`;
+    return `<div class="explore-character ${isFocus ? "is-target" : ""} ${position.pose ? `pose-${escapeHtml(position.pose)}` : ""}" style="--char-x:${position.x}%;--char-bottom:${position.bottom}%;--char-scale:${position.scale};--char-depth:${position.depth};--sprite-position:${escapeHtml(student.spriteCell || "0% 0%")};z-index:${position.depth}" data-anchor="${escapeHtml(position.slotId || "classroom-stage")}" title="${escapeHtml(position.purpose || student.name)}">${spriteSvg(student, expression)}</div>`;
   }).join("");
   return cast;
 }
@@ -394,7 +387,7 @@ export function renderGame(app, state) {
   const reacting = state.phase === "reaction";
   const clock = getCurrentTime(state);
   const type = viewType(scene, state);
-  const useExploreMap = type === "explore" && scene.freeExplore && !scene.investigation;
+  const useExploreMap = type === "explore";
   const studentsMarkup = renderCharacters(scene, state, reacting);
   const interactions = type === "explore" ? hotspotMarkup(scene, state) : "";
   const background = scene.background || "classroom-main";
