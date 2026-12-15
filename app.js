@@ -68,6 +68,12 @@ function getSavedRuns() {
   catch { return []; }
 }
 
+function getSelectionRuns() {
+  const byScenario = new Map(getSavedRuns().map((run) => [run.scenarioId, run]));
+  for (const [scenarioId, run] of lastSessionRuns) byScenario.set(scenarioId, run);
+  return [...byScenario.values()];
+}
+
 function saveRuns(runs) {
   try { localStorage.setItem("classroom-v04-runs", JSON.stringify(runs.slice(0, 30))); return true; }
   catch { return false; }
@@ -110,7 +116,7 @@ function renderCurrentGame() {
   if (!game.ended || completedRuns.has(game.runId)) return;
   const scenario = getScenario(game);
   const runs = getSavedRuns();
-  const previous = runs.find((run) => run.scenarioId === scenario.id);
+  const previous = lastSessionRuns.get(scenario.id) || runs.find((run) => run.scenarioId === scenario.id);
   const decisions = game.history.filter((event) => event.type === "choice").map((event) => ({ sceneId: event.sceneId, choice: event.choice, result: event.result }));
   const record = {
     runId: game.runId,
@@ -432,7 +438,7 @@ function onMainAction(action) {
     case "guide": showGuide(); break;
     case "settings": showSettings(); break;
     case "home": goHome(); break;
-    case "selection": renderSelection(app, selectedMode, selectedScenarioId, getSavedRuns()); break;
+    case "selection": renderSelection(app, selectedMode, selectedScenarioId, getSelectionRuns()); break;
     case "cast": renderCast(app, selectedScenarioId); break;
     case "start": resetAndStart(); break;
     case "pause": showPause(); break;
@@ -480,14 +486,14 @@ app.addEventListener("click", (event) => {
   if (modeButton) {
     selectedMode = modeButton.dataset.mode;
     selectedScenarioId = SCENARIOS.find((scenario) => scenario.mode === selectedMode)?.id || "day-one-classroom";
-    renderSelection(app, selectedMode, selectedScenarioId, getSavedRuns());
+    renderSelection(app, selectedMode, selectedScenarioId, getSelectionRuns());
     return;
   }
   const scenarioButton = event.target.closest("[data-scenario]");
   if (scenarioButton) {
     selectedScenarioId = scenarioButton.dataset.scenario;
     selectedMode = getScenario(selectedScenarioId).mode;
-    renderSelection(app, selectedMode, selectedScenarioId, getSavedRuns());
+    renderSelection(app, selectedMode, selectedScenarioId, getSelectionRuns());
     return;
   }
   const vaultAction = event.target.closest("[data-vault-action]");

@@ -15,10 +15,11 @@ export const LAB_PLAN_ACTIONS = [
   { id: "follow-up", label: "다음 활동에서 참여와 안전을 다시 확인하기", purpose: "대응 뒤에도 학생의 경험을 살피고 계획을 조정합니다.", minutes: "다음 시간" },
 ];
 
-export function createLabCaseState(statement = "소라가 친구들이 자신을 빼고 약속했고 함께하지 않겠다고 말했다고 전했습니다. 이 내용은 당사자의 진술이며 아직 전체 상황이 확인된 것은 아닙니다.") {
+export function createLabCaseState(statement = "처음 접수된 이야기는 당사자의 진술이며 아직 전체 상황이 확인된 것은 아닙니다.", profile = {}) {
   return {
     statement,
-    initialAssessment: { known: statement, unknown: "약속의 내용과 시간, 각 학생이 기억하는 상황은 아직 확인되지 않았습니다.", concern: "소라가 혼자 남았다고 느끼며 속상해합니다. 현재 안전과 원하는 도움을 먼저 확인할 필요가 있습니다.", nextQuestions: "학생이 편안하게 말할 수 있는 환경과 필요한 지원을 확인합니다." },
+    profile: structuredClone(profile),
+    initialAssessment: { known: profile.initialAssessment?.known || statement, unknown: profile.initialAssessment?.unknown || "상황의 원인과 관련 인물의 기억은 아직 확인되지 않았습니다.", concern: profile.initialAssessment?.concern || "학생에게 필요한 지원과 보호를 먼저 확인합니다.", nextQuestions: profile.initialAssessment?.nextQuestions || "학생이 편안하게 말할 수 있는 환경과 필요한 지원을 확인합니다." },
     initialAssessmentAtStart: null,
     assessmentChanges: [],
     assessmentSaved: false,
@@ -40,7 +41,7 @@ const evidenceLabels = {
   "student-report": "당사자 진술", "peer-report": "다른 학생 진술", "witness-report": "목격 학생의 기억",
   "witness-fact": "목격 학생이 본 장면", "context-fact": "상황 자료", "safety-check": "안전 확인",
   "confirmed-rule": "보호 원칙", "teacher-inference": "교사의 잠정 해석", "question-reflection": "질문 방식 기록",
-  "observed-dialogue": "함께 나눈 대화", "teacher-record": "교사 기록", "direct-fact": "직접 확인한 내용",
+  "observed-dialogue": "함께 나눈 대화", "teacher-record": "교사 기록", "direct-fact": "직접 확인한 내용", "document-comparison": "가상 자료 비교",
 };
 
 function renderTabs(active) {
@@ -64,10 +65,11 @@ function renderTimeline(state, history) {
   const comparison = state.flags["heard-sora"] && state.flags["heard-peer"]
     ? `<section class="lab-report-compare"><b>기억이 다른 대목을 함께 보기</b>${[...soraReports, ...peerReports].map((item) => `<p><small>${escapeHtml(item.source)} · ${escapeHtml(item.checkedAt || "시각 미확인")}</small><br>${escapeHtml(item.text)}</p>`).join("")}<small>서로 다른 진술은 모두 남겨 둡니다. 차이만으로 한쪽의 말이나 의도를 확정하지 않습니다.</small></section>`
     : "";
-  const known = state.flags["heard-sora"] ? "소라의 이야기 확인" : "소라의 상세 이야기 미확인";
-  const peer = state.flags["heard-peer"] ? "지우의 이야기 확인" : "지우의 이야기 미확인";
-  const witness = state.flags["heard-witness"] ? "하린의 목격 범위 확인" : "목격 범위 미확인";
-  return `<p class="lab-notebook-intro">진술은 출처별로 함께 보관합니다. 내용이 다르면 어느 쪽도 자동으로 덮어쓰지 않습니다.</p><div class="lab-timeline-strip"><span>쉬는 시간 시작 전 · 약속 여부 미확인</span><i>→</i><span>쉬는 시간 중 · ${escapeHtml(known)}</span><i>→</i><span>교사 확인 · ${escapeHtml(peer)} · ${escapeHtml(witness)}</span></div>${comparison}<div class="lab-record-list">${markup}</div>`;
+  const known = state.flags["heard-sora"] ? "당사자의 이야기 확인" : "당사자 상세 이야기 미확인";
+  const peer = state.flags["heard-peer"] ? "관련 학생의 이야기 확인" : "관련 학생의 이야기 미확인";
+  const witness = state.flags["heard-witness"] ? "목격 범위 확인" : "목격 범위 미확인";
+  const timeline = state.labCase?.profile?.timeline || ["사건 전 · 배경 정보 미확인", "사건 중 · 당사자 이야기 확인", "교사 확인 · 목격 범위와 남은 질문 비교"];
+  return `<p class="lab-notebook-intro">진술은 출처별로 함께 보관합니다. 내용이 다르면 어느 쪽도 자동으로 덮어쓰지 않습니다.</p><div class="lab-timeline-strip">${timeline.map((item, index) => `${index ? "<i>→</i>" : ""}<span>${escapeHtml(item)}</span>`).join("")}</div>${comparison}<div class="lab-record-list">${markup}</div>`;
 }
 
 function renderHypotheses(state) {

@@ -75,6 +75,15 @@ button:disabled { cursor: default; }
 .scenario-choice b { display: block; font: 700 12px "Gowun Batang",serif; }
 .scenario-choice small { display: block; margin-top: 4px; color: #777462; font-size: 9px; line-height: 1.55; }
 .scenario-duration { position: absolute; right: 9px; bottom: 7px; color: #8c805e; font-size: 8px; }
+.lab-case-picker { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.lab-case-picker .scenario-choice { min-height:102px;padding-bottom:27px; }
+.lab-case-picker .scenario-index { min-width:49px;font-size:8px; }
+.lab-case-picker .scenario-choice > span:nth-child(2) { padding-right:62px; }
+.lab-case-picker .scenario-choice > span:nth-child(2) small { max-width:100%; }
+.lab-case-picker .scenario-choice .case-topic { color:#8a7955;font-size:8px; }
+.lab-case-picker .scenario-duration { display:grid;gap:3px;text-align:right; }
+.lab-case-picker .scenario-duration small { color:#80785f;font-size:7px; }
+.case-difficulty-note { margin:8px 0;color:#857d66;font-size:9px;line-height:1.6; }
 .saved-run-hint { margin-top: 9px !important; color: #758068 !important; font-size: 9px !important; }
 .menu-board .menu-choice.menu-history { min-height: 37px; font-size: 10px; }
 .custom-builder-screen, .custom-preview-screen, .custom-vault-screen { background: #e8dfc9; }

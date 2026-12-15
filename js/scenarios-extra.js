@@ -1,3 +1,5 @@
+import { LAB_CASE_SCENARIOS } from "./lab-scenarios.js";
+
 const action = (id, label, cost, target, text, extra = {}) => ({ id, label, cost, target, text, action: "inspect", ...extra });
 
 const GROUP_REHEARSAL = {
@@ -107,7 +109,7 @@ const GROUP_REHEARSAL = {
 };
 
 const RECESS_LAB = {
-  id: "recess-mixed-stories", mode: "lab", title: "쉬는 시간, 엇갈린 이야기",
+  id: "recess-mixed-stories", caseNumber: "01", complexity: "보통", topic: "진술 비교 · 학생 안전과 관계 보호", mode: "lab", title: "쉬는 시간, 엇갈린 이야기",
   description: "서로 다른 이야기를 듣고 확인한 사실과 아직 모르는 점을 구분해 대응합니다.",
   expectedMinutes: 6, start: "case.open", safeEnding: "case.journal", startTime: 10 * 60 + 20,
   initialFreeMinutes: 0, initialState: { flags: { caseStarted: true } },
@@ -115,6 +117,7 @@ const RECESS_LAB = {
   schedule: ["오전 10:20 · 쉬는 시간", "추가 정보 확인", "임시 대응", "후속 확인"],
   places: ["교실 문 앞", "창가", "모둠 책상", "복도", "교실"],
   reflection: ["직접 확인한 사실과 전해 들은 내용은 무엇이 달랐나요?", "확인 전 의도로 단정하지 않기 위해 어떤 질문을 했나요?", "학생의 안전과 선택을 지키기 위해 다음에 할 일은 무엇인가요?"],
+  labProfile: { caseNumber: "01", complexity: "보통", topic: "진술 비교 · 학생 안전과 관계 보호", initialAssessment: { known: "소라가 친구들이 자신을 빼고 갔다고 전했습니다.", unknown: "약속의 내용과 시간, 각 학생이 기억하는 상황은 아직 확인되지 않았습니다.", concern: "소라가 혼자 남았다고 느끼며 속상해합니다. 현재 안전과 원하는 도움을 먼저 확인할 필요가 있습니다.", nextQuestions: "학생이 편안하게 말할 수 있는 환경과 필요한 지원을 확인합니다." }, timeline: ["쉬는 시간 시작 전 · 약속 여부 미확인", "쉬는 시간 중 · 학생별 진술 확인", "교사 확인 · 목격 범위와 남은 질문 비교"], unknowns: { "sora-time-asked": "소라가 기억하는 약속의 정확한 시각과 표현을 추가로 확인하지 않았습니다.", "heard-peer": "지우가 기억하는 상황과 생각을 직접 듣지 못했습니다.", "heard-witness": "하린이 본 장면과 듣지 못한 범위를 확인하지 않았습니다.", "checked-context": "활동 안내와 모둠 구성에서 약속의 단서를 확인하지 않았습니다.", "sora-followup-asked": "지우의 이야기 뒤 소라에게 시간 순서를 다시 확인하지 않았습니다." } },
   replay: { checkpoints: ["case.open", "case.respond-known", "case.respond-limited", "case.respond", "case.followup"] },
   scenes: {
     "case.open": {
@@ -275,4 +278,4 @@ const AI_CLASSROOM = {
   },
 };
 
-export const EXTRA_SCENARIOS = [GROUP_REHEARSAL, RECESS_LAB, AI_CLASSROOM];
+export const EXTRA_SCENARIOS = [GROUP_REHEARSAL, RECESS_LAB, ...LAB_CASE_SCENARIOS, AI_CLASSROOM];

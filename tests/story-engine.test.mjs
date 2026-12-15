@@ -58,7 +58,8 @@ test("story graph references valid scenes and every scene is reachable and endab
   assert.deepEqual(validateStory(), []);
   assert.ok(Object.keys(STORY.scenes).length >= 12);
   assert.deepEqual(Object.values(validateAllScenarios()).flat(), []);
-  assert.equal(SCENARIOS.length, 4);
+  assert.equal(SCENARIOS.length, 7);
+  assert.deepEqual(SCENARIOS.filter((scenario) => scenario.mode === "lab").map((scenario) => scenario.caseNumber), ["01", "02", "03", "06"]);
 });
 
 test("Sora path remembers her conversation and keeps the later promise", () => {
@@ -233,12 +234,13 @@ test("all scenarios start cleanly and scenario state never leaks between modes",
   assert.equal(starts[0].sceneId, STORY.start);
   assert.equal(starts[1].sceneId, "setup.open");
   assert.equal(starts[2].sceneId, "case.open");
-  assert.equal(starts[3].sceneId, "ai.setup");
+  assert.equal(starts.find((state) => state.scenarioId === "ai-in-classroom").sceneId, "ai.setup");
   assert.notEqual(starts[1].runId, starts[2].runId);
-  assert.deepEqual(starts[2].caseEvidence, []);
+  const labStart = starts.find((state) => state.scenarioId === "recess-mixed-stories");
+  assert.deepEqual(labStart.caseEvidence, []);
   assert.deepEqual(starts[1].setup, {});
   assert.equal(starts[1].mode, "rehearsal");
-  assert.equal(starts[2].mode, "lab");
+  assert.equal(labStart.mode, "lab");
 });
 
 test("rehearsal lesson design changes the incidents and produces a plan reflection", () => {
@@ -348,6 +350,48 @@ test("lab notebook keeps initial judgments and a saved response plan changes lat
   assert.equal(reopened.ok, true);
   assert.deepEqual(reopened.state.labCase.responsePlan, ["participation", "compare-records", "follow-up"]);
   assert.ok(reopened.state.previousRun);
+});
+
+test("CASE 02, 03, and 06 provide distinct questions, evidence, and three playable follow-up routes", () => {
+  const cases = SCENARIOS.filter((scenario) => ["02", "03", "06"].includes(scenario.caseNumber));
+  assert.equal(cases.length, 3);
+  for (const scenario of cases) {
+    const opening = scenario.scenes["case.open"];
+    const response = scenario.scenes["case.respond"];
+    assert.ok(opening.interactions.length >= 5, `${scenario.title} should have at least five inquiry actions`);
+    assert.equal(new Set(opening.interactions.map((item) => item.text)).size, opening.interactions.length);
+    assert.equal(response.choices.length, 3, `${scenario.title} should expose three materially different response paths`);
+    assert.equal(new Set(response.choices.map((choice) => choice.next)).size, 3);
+
+    for (const choice of response.choices) {
+      const state = beginGame("lab", scenario.id);
+      assert.equal(continueStory(state).ok, true);
+      assert.equal(state.sceneId, "case.respond");
+      assert.equal(selectChoice(state, choice.id).ok, true);
+      assert.equal(continueStory(state).ok, true);
+      assert.equal(state.sceneId, choice.next);
+      const followupChoice = getScene(state).choices[0];
+      assert.equal(selectChoice(state, followupChoice.id).ok, true);
+      assert.equal(continueStory(state).ok, true);
+      assert.equal(state.sceneId, followupChoice.next);
+      assert.equal(selectChoice(state, getScene(state).choices[0].id).ok, true);
+      assert.equal(continueStory(state).ok, true);
+      assert.equal(state.sceneId, `${scenario.id}.journal`);
+      assert.equal(selectChoice(state, getScene(state).choices[0].id).ok, true);
+      assert.equal(continueStory(state).ended, true);
+    }
+  }
+});
+
+test("lab incident metadata distinguishes complexity from teacher skill and stores play history per case", () => {
+  const labCases = SCENARIOS.filter((scenario) => scenario.mode === "lab");
+  assert.deepEqual(labCases.map((scenario) => scenario.caseNumber), ["01", "02", "03", "06"]);
+  assert.ok(labCases.every((scenario) => scenario.topic && scenario.complexity && scenario.expectedMinutes));
+  for (const scenario of labCases) {
+    const state = beginGame("lab", scenario.id);
+    assert.equal(state.labCase.profile.caseNumber, scenario.caseNumber);
+    assert.ok(state.labCase.profile.initialAssessment.known);
+  }
 });
 
 test("AI lesson supports independent non-AI design, verification, and privacy-safe completion", () => {

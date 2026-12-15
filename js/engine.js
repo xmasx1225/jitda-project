@@ -246,7 +246,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     actionRemaining: 0,
     checkedInfo: [],
     caseEvidence: [],
-    labCase: scenario.id === "recess-mixed-stories" ? createLabCaseState(scenario.scenes[scenario.start]?.text) : null,
+    labCase: scenario.mode === "lab" ? createLabCaseState(scenario.scenes[scenario.start]?.text, scenario.labProfile || {}) : null,
     journalNote: "",
     runId: `${scenario.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sceneSnapshots: {},
