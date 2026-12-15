@@ -33,6 +33,7 @@ import {
   isTypingDialogue,
 } from "./js/ui.js";
 import { DEFAULT_CUSTOM_FORM, generateCustomScenario, ISSUE_OPTIONS, validateCustomScenario } from "./js/custom-scenario.js";
+import { renderLabNotebook, saveInitialAssessment, saveHypotheses, saveResponsePlan } from "./js/lab-case.js";
 
 const app = document.querySelector("#app");
 const overlayRoot = document.querySelector("#overlayRoot");
@@ -121,6 +122,7 @@ function renderCurrentGame() {
     decisions,
     history: game.history.map(({ sceneId, scene, type, choice, result, time }) => ({ sceneId, scene, type, choice, result, time })),
     flags: { ...game.flags },
+    ...(game.labCase ? { questions: game.history.filter((event) => event.type === "interaction" && event.sceneId === "case.open").map(({ choice, result, time }) => ({ question: choice, result, time })), labCase: structuredClone(game.labCase) } : {}),
   };
   game.previousRun = previous || null;
   if (preferences.saveRuns) {
@@ -385,6 +387,13 @@ function showGuide() {
   renderGuide(overlayRoot);
 }
 
+function showLabNotebook(tab = null) {
+  if (!game?.labCase) return;
+  if (tab && ["assessment", "timeline", "hypotheses", "plan"].includes(tab)) game.labCase.notebookTab = tab;
+  overlayKind = "lab-notebook";
+  renderLabNotebook(overlayRoot, game, game.history);
+}
+
 function showPause() {
   if (!game || game.ended) return;
   revealDialogueText();
@@ -440,6 +449,7 @@ function onMainAction(action) {
     case "print": window.print(); break;
     case "clearRuns": confirmClearRuns(); break;
     case "customBuilder": openCustomBuilder(); break;
+    case "labNotebook": showLabNotebook(); break;
     case "customVault": renderCustomVault(app, customLibrary); break;
     case "generateCustom": generateCustomPreview(); break;
     case "saveCustom": saveCustomPreview(); break;
@@ -531,10 +541,34 @@ app.addEventListener("click", (event) => {
     return;
   }
   const control = event.target.closest("[data-action]");
+  if (control?.dataset.action === "labNotebook") { showLabNotebook(control.dataset.labDefaultTab || null); return; }
   if (control) onMainAction(control.dataset.action);
 });
 
 overlayRoot.addEventListener("click", (event) => {
+  const notebookTab = event.target.closest("[data-lab-tab]");
+  if (notebookTab && game?.labCase) {
+    game.labCase.notebookTab = notebookTab.dataset.labTab;
+    renderLabNotebook(overlayRoot, game, game.history);
+    return;
+  }
+  const labAction = event.target.closest("[data-lab-case-action]");
+  if (labAction && game?.labCase) {
+    const action = labAction.dataset.labCaseAction;
+    if (action === "close") { clearOverlay(); return; }
+    if (action === "save-assessment") {
+      const values = Object.fromEntries(["known", "unknown", "concern", "nextQuestions"].map((name) => [name, overlayRoot.querySelector(`[data-lab-field="${name}"]`)?.value || ""]));
+      saveInitialAssessment(game, values, getCurrentTime(game));
+    } else if (action === "save-hypotheses") {
+      const selected = [...overlayRoot.querySelectorAll("[data-lab-hypothesis]:checked")].map((input) => input.dataset.labHypothesis);
+      saveHypotheses(game, selected, overlayRoot.querySelector('[data-lab-field="hypothesisNote"]')?.value || "", getCurrentTime(game));
+    } else if (action === "save-plan") {
+      const selected = [...overlayRoot.querySelectorAll("[data-lab-plan]:checked")].map((input) => input.dataset.labPlan);
+      saveResponsePlan(game, selected, overlayRoot.querySelector('[data-lab-field="planNote"]')?.value || "", getCurrentTime(game));
+    }
+    renderLabNotebook(overlayRoot, game, game.history);
+    return;
+  }
   const control = event.target.closest("[data-action]");
   if (!control) return;
   switch (control.dataset.action) {

@@ -196,6 +196,51 @@ button:disabled { cursor: default; }
 .evidence-kind ul { padding-left: 14px; margin: 5px 0 0; }
 .evidence-kind small { color: #978762; }
 .alternative-note { border-left: 2px solid #b49761; padding: 5px 8px; margin-top: 8px !important; }
+.lab-notebook-veil { z-index: 90; }
+.lab-notebook-panel { width:min(760px,100%);max-height:min(88svh,900px);display:flex;flex-direction:column;overflow:hidden;background:#e8dfc9;border:5px solid #554936;box-shadow:7px 8px #121b16;color:#30372f; }
+.lab-notebook-heading { display:flex;align-items:center;justify-content:space-between;padding:20px 23px 14px;border-bottom:1px solid #c5b899; }
+.lab-notebook-heading span { color:#8a7955;font-size:9px;letter-spacing:.1em; }
+.lab-notebook-heading h2 { margin:4px 0 0;font:700 24px "Gowun Batang",serif; }
+.lab-notebook-close { width:34px;height:34px;border:1px solid #a99a78;background:#f5eedf;color:#4e5947;font-size:20px; }
+.lab-notebook-tabs { display:flex;gap:5px;padding:10px 18px 0;border-bottom:1px solid #c5b899; }
+.lab-notebook-tabs button { min-height:36px;padding:0 12px;border:1px solid transparent;background:transparent;color:#6e6b59;font-size:10px; }
+.lab-notebook-tabs button.active { border-color:#b4a581;border-bottom-color:#e8dfc9;background:#f2ead8;color:#475a43;font-weight:700; }
+.lab-notebook-body { overflow:auto;padding:17px 22px; }
+.lab-notebook-intro { margin:0 0 13px;color:#676654;font-size:10px;line-height:1.75; }
+.lab-field-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.lab-field { display:grid;gap:5px;margin:0 0 11px;color:#59604f;font-size:10px;font-weight:700; }
+.lab-field textarea { width:100%;min-height:64px;resize:vertical;border:1px solid #c1b596;background:#fbf7eb;color:#373d32;padding:8px;font:10px/1.65 "Noto Sans KR",sans-serif; }
+.lab-field textarea:focus { outline:2px solid #768968;outline-offset:1px; }
+.lab-panel-actions { display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:5px; }
+.lab-panel-actions .enter-class { min-height:36px;padding:0 13px;font-size:10px; }
+.lab-panel-actions small { color:#7d7868;font-size:9px;line-height:1.6; }
+.lab-timeline-strip { display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 13px;padding:10px;background:#f1ead9;color:#657052;font-size:9px;line-height:1.6; }
+.lab-timeline-strip i { color:#ad9562;font-style:normal; }
+.lab-record-list,.lab-hypothesis-list,.lab-plan-list { display:grid;gap:7px; }
+.lab-record-card { padding:10px 12px;background:#f5efdf;border-left:3px solid #84936d; }
+.lab-record-card > div { display:flex;justify-content:space-between;gap:8px;align-items:baseline; }
+.lab-record-card b { color:#46513f;font:700 11px "Gowun Batang",serif; }
+.lab-record-card span,.lab-record-card small { color:#8a8067;font-size:8px; }
+.lab-record-card p { margin:6px 0 0;color:#5f6253;font-size:10px;line-height:1.7; }
+.lab-empty-note { padding:18px;background:#f2ead8;color:#77715f;font-size:10px;line-height:1.7; }
+.lab-report-compare { margin:0 0 11px;padding:10px 12px;border-left:3px solid #b49761;background:#f1ead9;color:#5e604f; }
+.lab-report-compare > b { color:#596b4f;font:700 11px "Gowun Batang",serif; }
+.lab-report-compare p { margin:7px 0;padding-top:6px;border-top:1px solid #d8ccb0;font-size:9px;line-height:1.65; }
+.lab-report-compare p small,.lab-report-compare > small { color:#8a8067;font-size:8px;line-height:1.6; }
+.lab-check-row,.lab-plan-row { display:flex;align-items:flex-start;gap:9px;padding:9px 10px;background:#f4eddd;border:1px solid #d1c6ac;color:#525c49;font-size:10px; }
+.lab-check-row input,.lab-plan-row input { margin-top:2px;accent-color:#587552; }
+.lab-check-row span,.lab-plan-row span { flex:1; }
+.lab-check-row small,.lab-plan-row small { display:block;margin-top:3px;color:#847d69;font-size:8px;line-height:1.6; }
+.lab-plan-row b { font-size:10px; }
+.lab-plan-row em { color:#95815b;font-size:8px;font-style:normal;white-space:nowrap; }
+.lab-notebook-footer { display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid #c5b899;color:#827960;font-size:8px; }
+.lab-notebook-footer button { min-height:32px;padding:0 10px;border:1px solid #9c916f;background:#f5eedf;color:#4d5c47;font-size:9px; }
+.lab-inline-plan { position:absolute;top:10px;right:12px;min-height:28px;padding:0 9px;border:1px solid #d4c187;background:#304438;color:#f3e8c9;font-size:9px; }
+.lab-compare-grid { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+.lab-compare-grid > div { padding:9px 10px;background:#eee8d8;border-left:2px solid #81916b; }
+.lab-compare-grid b { font:700 10px "Gowun Batang",serif; }
+.lab-compare-grid p,.lab-compare-grid small { color:#6e705f;font-size:9px;line-height:1.7; }
+.lab-compare-grid small { grid-column:1/-1; }
 
 /* 플레이 화면 */
 .game-screen { height: 100svh; height: 100dvh; min-height: 500px; overflow: hidden; background: #202f28; display: flex; flex-direction: column; gap: 3px; padding: 4px clamp(12px, 2vw, 28px) 3px; }
@@ -583,6 +628,8 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
 .game-screen-v06 .vn-overlay.conversation .vn-dialogue { width:min(610px,50vw); }
 .game-screen-v06 .decision-overlay { z-index:75; }
 .game-screen-v06 .conversation-dialogue { position:absolute; pointer-events:auto; right:clamp(18px,3vw,42px); bottom:clamp(22px,4vh,42px); width:min(500px,40vw); max-height:45vh; overflow:auto; padding:13px 15px; border:2px solid #d5c07e; background:linear-gradient(140deg,#25382ff5,#203129ed); color:#f7efd8; box-shadow:0 8px 25px #111a1380; }
+.game-screen-v06.phase-investigate.view-conversation .conversation-dialogue { max-height:76vh; }
+.game-screen-v06.phase-investigate.view-conversation .conversation-actions { max-height:none;overflow:visible; }
 .game-screen-v06 .conversation-heading { display:flex; align-items:center; gap:9px; border-bottom:1px solid #d3c18a52; padding-bottom:7px; }
   .game-screen-v06 .conversation-heading .dialogue-portrait { width:36px;height:48px;aspect-ratio:3/4;border:0;background:transparent;box-shadow:none; }
 .game-screen-v06 .conversation-heading .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas.webp");background-size:400% 200%;background-position:var(--portrait-cell); }
@@ -755,4 +802,19 @@ body.missing-dialogue-art .game-screen-v06 .portrait-bust::after { content:"";po
   .game-screen-v06 .vn-dialogue { bottom:18px; }
   .game-screen-v06 .conversation-dialogue { bottom:18px; }
   .game-screen-v06 .portrait-bust.focus-portrait { bottom:25%; }
+}
+@media (max-width:650px) {
+  .lab-notebook-panel { max-height:94svh;border-width:3px; }
+  .lab-notebook-heading { padding:14px 14px 10px; }
+  .lab-notebook-heading h2 { font-size:20px; }
+  .lab-notebook-tabs { padding-inline:8px;gap:1px; }
+  .lab-notebook-tabs button { flex:1;padding-inline:4px;font-size:9px; }
+  .lab-notebook-body { padding:13px 12px; }
+  .lab-field-grid,.lab-compare-grid { grid-template-columns:1fr;gap:0; }
+  .lab-notebook-footer { padding:8px 10px;font-size:7px; }
+  .lab-notebook-footer button { flex:none; }
+  .lab-inline-plan { top:7px;right:7px;min-height:25px;padding-inline:6px;font-size:8px; }
+}
+@media (max-width:650px) {
+  .game-screen-v06.phase-investigate.view-conversation .conversation-dialogue { max-height:68vh; }
 }

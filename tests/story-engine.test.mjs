@@ -18,6 +18,7 @@ import {
 import { STORY } from "../js/scenarios.js";
 import { generateCustomScenario, validateCustomScenario } from "../js/custom-scenario.js";
 import { STUDENTS } from "../js/students.js";
+import { saveHypotheses, saveInitialAssessment, saveResponsePlan } from "../js/lab-case.js";
 
 function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null, mode = "day", scenarioId = STORY.id }) {
   const state = beginGame(mode, scenarioId);
@@ -285,7 +286,7 @@ test("lab exploration distinguishes reports, witness limits, and safety escalati
   assert.equal(investigated.ended, true);
   assert.ok(investigated.caseEvidence.some((item) => item.type === "student-report"));
   assert.ok(investigated.caseEvidence.some((item) => item.type === "peer-report"));
-  assert.ok(investigated.caseEvidence.some((item) => item.type === "witness-fact"));
+  assert.ok(investigated.caseEvidence.some((item) => item.type === "witness-report"));
   assert.ok(investigated.history.some((event) => event.sceneId === "case.respond-known"));
 
   const safety = playPath({
@@ -295,6 +296,58 @@ test("lab exploration distinguishes reports, witness limits, and safety escalati
   });
   assert.equal(safety.flags.safetyProtocolUsed, true);
   assert.ok(safety.history.some((event) => event.sceneId === "case.safety-response"));
+});
+
+test("lab questions unlock follow-ups, preserve sources, and cannot be repeated", () => {
+  const state = beginGame("lab", "recess-mixed-stories");
+  assert.ok(state.labCase);
+  assert.ok(getAvailableInteractions(state).some((item) => item.id === "sora"));
+  assert.equal(getAvailableInteractions(state).some((item) => item.id === "sora-time"), false);
+
+  assert.equal(performInteraction(state, "sora").ok, true);
+  assert.equal(getAvailableInteractions(state).some((item) => item.id === "sora"), false);
+  assert.equal(getAvailableInteractions(state).some((item) => item.id === "sora-time"), true);
+  assert.equal(performInteraction(state, "peer").ok, true);
+  assert.equal(getAvailableInteractions(state).some((item) => item.id === "sora-followup"), true);
+  assert.equal(performInteraction(state, "sora-followup").ok, true);
+  assert.equal(performInteraction(state, "witness").ok, true);
+  assert.equal(performInteraction(state, "witness").ok, false);
+  assert.ok(state.caseEvidence.some((item) => item.type === "student-report" && item.checkedAt && item.source));
+  assert.ok(state.caseEvidence.some((item) => item.type === "peer-report"));
+  assert.ok(state.caseEvidence.some((item) => item.type === "witness-report"));
+  assert.ok(state.history.some((item) => item.choice.includes("지우의 이야기를 들은 뒤")));
+});
+
+test("lab notebook keeps initial judgments and a saved response plan changes later events", () => {
+  const state = beginGame("lab", "recess-mixed-stories");
+  saveInitialAssessment(state, { known: "소라가 먼저 전한 진술", unknown: "약속의 순서는 미확인" }, "오전 10:20");
+  saveHypotheses(state, ["exclusion", "miscommunication"], "두 가능성을 함께 열어 둠", "오전 10:20");
+  saveHypotheses(state, ["miscommunication", "repeated-pattern"], "새 진술 뒤 판단을 수정", "오전 10:23");
+  saveResponsePlan(state, ["participation", "compare-records", "follow-up"], "다음 활동에서 다시 살펴보기", "오전 10:24");
+  assert.deepEqual(state.labCase.initialHypotheses, ["exclusion", "miscommunication"]);
+  assert.deepEqual(state.labCase.hypotheses, ["miscommunication", "repeated-pattern"]);
+  assert.equal(state.labCase.judgmentChanges.length, 2);
+
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "case.respond-limited");
+  assert.equal(selectChoice(state, "temporary-support").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "case.followup");
+  assert.equal(selectChoice(state, "followup-support").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "case.followup-observe");
+  assert.equal(selectChoice(state, "record-followup").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "case.journal");
+  assert.equal(selectChoice(state, "finish-case").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "journal");
+  assert.equal(state.flags.caseFollowupObserved, true);
+  assert.ok(state.history.some((item) => item.type === "plan"));
+  const reopened = replayAtScene(state, "case.respond-limited");
+  assert.equal(reopened.ok, true);
+  assert.deepEqual(reopened.state.labCase.responsePlan, ["participation", "compare-records", "follow-up"]);
+  assert.ok(reopened.state.previousRun);
 });
 
 test("AI lesson supports independent non-AI design, verification, and privacy-safe completion", () => {

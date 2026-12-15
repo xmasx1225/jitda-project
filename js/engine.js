@@ -1,6 +1,7 @@
 import { makeStudentStates } from "./students.js";
 import { STORY } from "./scenarios.js";
 import { EXTRA_SCENARIOS } from "./scenarios-extra.js";
+import { createLabCaseState } from "./lab-case.js";
 
 export const SCENARIOS = [STORY, ...EXTRA_SCENARIOS];
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenario]));
@@ -245,6 +246,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     actionRemaining: 0,
     checkedInfo: [],
     caseEvidence: [],
+    labCase: scenario.id === "recess-mixed-stories" ? createLabCaseState(scenario.scenes[scenario.start]?.text) : null,
     journalNote: "",
     runId: `${scenario.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sceneSnapshots: {},
@@ -388,6 +390,7 @@ export function performInteraction(state, actionId) {
   if (scene.investigation) state.actionRemaining = Math.max(0, state.actionRemaining - action.cost);
   else state.freeRemaining = Math.max(0, state.freeRemaining - action.cost);
   state.explorationUsed.push(action.id);
+  const evidenceStart = state.caseEvidence.length;
   applyEffect(state, action.effect);
   if (action.effect?.design) state.designLog.push({ sceneId: scene.id, choice: action.label, ...action.effect.design });
   const actionText = action.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || action.text;
@@ -400,6 +403,12 @@ export function performInteraction(state, actionId) {
     const item = { type: evidence, source: action.label, text: actionText, sceneId: scene.id, checkedAt: getCurrentTime(state) };
     state.checkedInfo.push(action.id);
     if (!action.effect?.evidence) state.caseEvidence.push(item);
+    for (const entry of state.caseEvidence.slice(evidenceStart)) {
+      entry.sceneId ||= scene.id;
+      entry.checkedAt ||= getCurrentTime(state);
+      entry.source ||= action.label;
+      entry.questionId ||= action.id;
+    }
   }
   recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "interaction", speaker: action.target === "teacherDesk" ? "교사" : "교실", choice: action.label, result: actionText, target: action.target, cost: action.cost, students: Object.keys(action.effect?.students || {}), infoType: action.infoType || null });
   const left = scene.investigation ? state.actionRemaining : state.freeRemaining;
@@ -489,6 +498,7 @@ export function getJournalData(state) {
     setup: state.setup,
     designLog: state.designLog,
     caseEvidence: state.caseEvidence,
+    labCase: state.labCase,
     checkedInfo: state.checkedInfo,
     snapshots: Object.keys(state.sceneSnapshots || {}),
     previousRun: state.previousRun || null,
@@ -508,6 +518,9 @@ export function replayAtScene(state, sceneId) {
     runId: state.runId,
     scenarioId: state.scenarioId,
     decisions: state.history.filter((event) => event.type === "choice").map((event) => ({ sceneId: event.sceneId, choice: event.choice, result: event.result })),
+    questions: state.history.filter((event) => event.type === "interaction" && event.sceneId === "case.open").map((event) => ({ question: event.choice, result: event.result, time: event.time })),
+    responsePlan: state.labCase?.responsePlan || [],
+    hypotheses: state.labCase?.hypotheses || [],
   };
   const arrival = restored.history.filter((event) => event.sceneId === sceneId && event.type === "scene").at(-1);
   restored.history = arrival ? [arrival] : [];

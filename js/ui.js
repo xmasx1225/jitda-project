@@ -2,6 +2,7 @@ import { STORY } from "./scenarios.js";
 import { STUDENTS } from "./students.js";
 import { getCurrentTime, getAvailableInteractions, getJournalData, getScene, SCENARIOS, getScenario } from "./engine.js";
 import { ACTIVITY_OPTIONS, DEFAULT_CUSTOM_FORM, ISSUE_OPTIONS } from "./custom-scenario.js";
+import { LAB_HYPOTHESES, LAB_PLAN_ACTIONS } from "./lab-case.js";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -373,7 +374,8 @@ function renderChoiceControls(state, scene) {
   const speakerExpression = scene.speaker === "teacher" ? "thoughtful" : derivedExpression(studentById(scene.speaker), state.students[scene.speaker], true);
   const actorId = scene.speaker === "teacher" ? "teacher" : scene.speaker;
   const enteringDecision = state.uiStage !== "decision";
-  return `<section class="vn-dialogue ${scene.speaker === "teacher" ? "teacher-dialogue" : "student-dialogue"} ${enteringDecision ? "dialogue-opening" : "decision-copy"}" data-dialogue-surface>${portraitMarkup(actorId, speakerExpression, "vn-dialogue-face")}<header class="vn-speaker"><b>${escapeHtml(getSpeakerName(scene.speaker))}</b><small>${scene.speaker === "teacher" ? "교사의 생각" : "5학년 2반 · 지금 들려온 말"}</small></header><p class="vn-line dialogue-text">${escapeHtml(displayText)}</p>${displayInner ? `<small class="vn-whisper">${escapeHtml(displayInner)}</small>` : ""}${scene.speaker === "teacher" ? "<span class=\"teacher-thought-ribbon\">교사의 독백</span>" : ""}${enteringDecision ? `<button class="vn-advance" data-action="openDecision">대응 방법 고르기　<span>▶</span></button>` : `<span class="vn-next-hint">상황을 살펴보고 대응을 선택하세요</span>`}</section>`;
+  const planButton = state.labCase && scene.id.startsWith("case.respond") ? `<button class="lab-inline-plan" data-action="labNotebook" data-lab-default-tab="plan">대응 계획 수첩 · 행동 조합하기</button>` : "";
+  return `<section class="vn-dialogue ${scene.speaker === "teacher" ? "teacher-dialogue" : "student-dialogue"} ${enteringDecision ? "dialogue-opening" : "decision-copy"}" data-dialogue-surface>${portraitMarkup(actorId, speakerExpression, "vn-dialogue-face")}<header class="vn-speaker"><b>${escapeHtml(getSpeakerName(scene.speaker))}</b><small>${scene.speaker === "teacher" ? "교사의 생각" : "5학년 2반 · 지금 들려온 말"}</small></header><p class="vn-line dialogue-text">${escapeHtml(displayText)}</p>${displayInner ? `<small class="vn-whisper">${escapeHtml(displayInner)}</small>` : ""}${planButton}${scene.speaker === "teacher" ? "<span class=\"teacher-thought-ribbon\">교사의 독백</span>" : ""}${enteringDecision ? `<button class="vn-advance" data-action="openDecision">대응 방법 고르기　<span>▶</span></button>` : `<span class="vn-next-hint">상황을 살펴보고 대응을 선택하세요</span>`}</section>`;
 }
 
 function renderDecisionChoices(scene) {
@@ -397,7 +399,7 @@ export function renderGame(app, state) {
   const focusStudentIndex = scene.cast?.indexOf(focusId) ?? -1;
   const focusStudent = focusStudentIndex >= 0 ? studentById(focusId) : null;
   const focusX = focusStudent ? stagePosition(scene, state, focusStudent, focusStudentIndex).x : focusId === "teacher" || focusId === "teacherDesk" ? 12 : focusId === "door" ? 88 : 50;
-  const dialogue = type === "explore" || type === "conversation" && (scene.freeExplore || scene.investigation)
+  let dialogue = type === "explore" || type === "conversation" && (scene.freeExplore || scene.investigation)
     ? renderFreeControls(state, scene)
     : renderChoiceControls(state, scene);
   const dialoguePanel = type === "explore" ? dialogue : `<div class="vn-overlay ${type}">${dialogue}</div>`;
@@ -407,7 +409,7 @@ export function renderGame(app, state) {
     : `<div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div><div class="game-world"><div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="spriting-stage">${studentsMarkup}</div><div class="foreground-layer" aria-hidden="true"></div></div><div class="scene-caption"><span>${escapeHtml(scene.place)}</span></div>${interactions}`;
   app.innerHTML = `<section class="screen game-screen game-screen-v06 view-${type} phase-${scene.investigation ? "investigate" : scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${state.interactionTarget ? "focus-selected" : ""}"><section class="game-canvas scene-enter" aria-label="${escapeHtml(scene.place)} 장면" style="--focus-x:${focusX}%">
       ${stageLayers}${choices}${dialoguePanel}
-      <header class="immersive-hud"><div class="hud-story"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div><div class="hud-live" aria-label="현재 교실 상태"><div class="hud-live-item"><small>시각</small><b>${clock}</b></div><i></i><div class="hud-live-item hud-time"><small>남은 활동</small><b>${remainingTime(state)}</b></div><i></i><div class="hud-live-item hud-energy"><small>기운</small>${energyMarkup(state)}</div></div><div class="hud-menu"><button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="settings" aria-label="환경 설정">⚙</button><button data-action="fullscreen" aria-label="전체 화면">⛶</button></div></header>
+       <header class="immersive-hud"><div class="hud-story"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div><div class="hud-live" aria-label="현재 교실 상태"><div class="hud-live-item"><small>시각</small><b>${clock}</b></div><i></i><div class="hud-live-item hud-time"><small>남은 활동</small><b>${remainingTime(state)}</b></div><i></i><div class="hud-live-item hud-energy"><small>기운</small>${energyMarkup(state)}</div></div><div class="hud-menu">${state.labCase ? `<button data-action="labNotebook" aria-label="사건 기록 수첩" title="사건 기록 수첩">▤</button>` : ""}<button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="settings" aria-label="환경 설정">⚙</button><button data-action="fullscreen" aria-label="전체 화면">⛶</button></div></header>
       <footer class="canvas-footer"><span>${escapeHtml(state.modeName)}</span><small>${type === "decision" ? "선택 장면" : type === "reaction" ? "반응 장면" : type === "conversation" ? "대화 장면" : "탐색 장면"}</small><span class="keyboard-hint">${type === "decision" ? "1–4 선택" : "클릭/Enter 진행"}</span></footer>
     </section></section>`;
   const stage = app.querySelector(".scene-background");
@@ -503,25 +505,49 @@ function renderRehearsalJournal(app, state, data) {
 function renderLabJournal(app, state, data) {
   const decisions = data.history.filter((event) => event.type === "choice").map((event) => ({ choice: event.choice }));
   const kinds = [
-    ["direct-fact", "직접 확인한 사실"], ["student-report", "학생이 전달한 이야기"], ["peer-report", "다른 학생이 전달한 이야기"], ["witness-fact", "목격자가 직접 본 내용"], ["safety-check", "안전 확인"], ["teacher-inference", "교사가 생각한 해석"], ["confirmed-rule", "반드시 지켜야 하는 원칙"],
+    ["student-report", "당사자가 전달한 이야기"], ["peer-report", "다른 학생이 전달한 이야기"], ["witness-report", "목격 학생의 기억"], ["witness-fact", "목격 학생이 직접 본 장면"], ["context-fact", "상황 자료에서 확인한 내용"], ["safety-check", "안전 및 보호 확인"], ["direct-fact", "교사가 직접 확인한 내용"], ["observed-dialogue", "함께 나눈 대화"], ["teacher-inference", "교사의 잠정 해석"], ["question-reflection", "질문 방식에 대한 기록"], ["confirmed-rule", "보호 원칙"], ["teacher-record", "교사 기록"],
   ];
   const evidence = data.caseEvidence || [];
   const evidenceMarkup = kinds.map(([type, title]) => {
     const items = evidence.filter((item) => item.type === type);
-    return `<div class="evidence-kind"><b>${escapeHtml(title)}</b>${items.length ? `<ul class="journal-list">${items.map((item) => `<li>${escapeHtml(item.text)} <small>— ${escapeHtml(item.source)}</small></li>`).join("")}</ul>` : `<p>이번 경로에서 확인되지 않았습니다.</p>`}</div>`;
+    return `<div class="evidence-kind"><b>${escapeHtml(title)}</b>${items.length ? `<ul class="journal-list">${items.map((item) => `<li>${escapeHtml(item.text)} <small>— ${escapeHtml(item.source || "출처 미기록")} · ${escapeHtml(item.checkedAt || "시각 미확인")}</small></li>`).join("")}</ul>` : `<p>이번 경로에서 확인되지 않았습니다.</p>`}</div>`;
   }).join("");
   const unknowns = [];
+  if (!state.flags["sora-time-asked"]) unknowns.push("소라가 기억하는 약속의 정확한 시각과 표현을 추가로 확인하지 않았습니다.");
   if (!state.flags["heard-peer"]) unknowns.push("지우가 기억하는 상황과 생각을 직접 듣지 못했습니다.");
-  if (!state.flags["heard-witness"]) unknowns.push("그때 주변에 있던 학생이 본 내용을 확인하지 않았습니다.");
-  unknowns.push("확인하지 않은 학생의 의도는 사실로 단정할 수 없습니다.");
-  const actual = data.history.filter((event) => event.type === "choice" || event.type === "interaction");
+  if (!state.flags["heard-witness"]) unknowns.push("하린이 본 장면과 듣지 못한 범위를 확인하지 않았습니다.");
+  if (!state.flags["checked-context"]) unknowns.push("활동 안내와 모둠 구성에서 약속의 단서를 확인하지 않았습니다.");
+  if (!state.flags["sora-followup-asked"]) unknowns.push("지우의 이야기 뒤 소라에게 시간 순서를 다시 확인하지 않았습니다.");
+  unknowns.push("학생의 의도와 반복 여부는 확인하지 않은 범위에서 단정할 수 없습니다.");
+  const actual = data.history.filter((event) => ["choice", "interaction", "judgment", "plan"].includes(event.type));
+  const lab = data.labCase || state.labCase || {};
+  const initialAssessment = lab.initialAssessmentAtStart || lab.initialAssessment || {};
+  const hypothesisNames = (ids = []) => ids.length ? ids.map((id) => LAB_HYPOTHESES.find((item) => item.id === id)?.label || id).map(escapeHtml).join(" · ") : "이번 단계에서는 가능성을 특정하지 않고 판단을 유보했습니다.";
+  const responseNames = (ids = []) => ids.length ? ids.map((id) => LAB_PLAN_ACTIONS.find((item) => item.id === id)?.label || id).map(escapeHtml).join(" · ") : "별도 조합 계획을 저장하지 않았습니다. 아래에서 직접 선택한 대응은 시간순 기록에 표시됩니다.";
+  const judgmentTrail = (lab.judgmentChanges || []).map((change, index) => `<li>${index === 0 ? "처음" : "수정"} · ${escapeHtml(change.time || "시각 미확인")} — ${escapeHtml(hypothesisNames(change.to))}${change.note ? `<small> · ${escapeHtml(change.note)}</small>` : ""}</li>`).join("") || "<li>가능성 검토 기록이 없습니다. 판단 유보도 선택할 수 있습니다.</li>";
+  const followups = data.history.filter((event) => ["case.followup", "case.followup-observe"].includes(event.sceneId));
+  const questionComparison = (previous) => {
+    const oldQuestions = previous?.questions || [];
+    const currentQuestions = [...(data.caseEvidence || []).filter((item) => item.sceneId === "case.open").map((item) => ({ choice: item.source })), ...data.history.filter((event) => event.type === "interaction" && event.sceneId === "case.open")].filter((item, index, all) => all.findIndex((candidate) => candidate.choice === item.choice) === index);
+    if (!previous) return "이전 경로와 비교하려면 사건을 다시 플레이해 보세요.";
+    const oldLabels = oldQuestions.map((item) => item.question || item.choice).filter(Boolean);
+    const currentLabels = currentQuestions.map((item) => item.choice);
+    const added = currentLabels.filter((item) => !oldLabels.includes(item));
+    const omitted = oldLabels.filter((item) => !currentLabels.includes(item));
+    return `<div class="lab-compare-grid"><div><b>이전 경로에서 확인한 질문</b><p>${oldLabels.map(escapeHtml).join(" · ") || "질문 기록 없음"}</p></div><div><b>이번 경로에서 확인한 질문</b><p>${currentLabels.map(escapeHtml).join(" · ") || "질문 기록 없음"}</p></div><small>이번에 더한 질문 ${added.length}개 · 이번에는 확인하지 않은 질문 ${omitted.length}개. 정보가 많을수록 더 좋은 선택이라는 뜻은 아닙니다.</small></div>`;
+  };
   app.innerHTML = `<section class="screen journal-screen"><article class="journal lab-journal"><span class="journal-stamp">의사결정 실험실 · 사건 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">5학년 2반 · ${escapeHtml(data.finalTime)}에 기록</div>
-    <p class="journal-opening">처음 들은 이야기만으로 사건 전체를 알 수는 없었습니다. 확인한 내용과 아직 모르는 부분을 나누어 기록합니다.</p>
-    <section class="journal-section"><h2>시간순으로 확인한 일</h2><div class="journal-timeline">${actual.map(eventLine).join("")}</div></section>
+    <p class="journal-opening">이 기록은 가상 시나리오에서 이번에 선택한 질문과 대응을 정리합니다. 진술과 교사가 직접 확인한 내용, 잠정 해석을 구분하며 사건의 정답을 판정하지 않습니다.</p>
+    <section class="journal-section"><h2>1. 사건 접수 당시의 초기 판단</h2><ul class="journal-list"><li><b>처음 들은 진술</b> — ${escapeHtml(lab.statement || "처음 들은 이야기가 기록되지 않았습니다.")}</li><li><b>처음 알고 있던 점</b> — ${escapeHtml(initialAssessment.known || "초기 기록 없음")}</li><li><b>아직 모르는 점</b> — ${escapeHtml(initialAssessment.unknown || "초기 기록 없음")}</li><li><b>우려와 질문</b> — ${escapeHtml(initialAssessment.concern || "초기 기록 없음")} · ${escapeHtml(initialAssessment.nextQuestions || "")}</li>${(lab.assessmentChanges || []).map((change) => `<li><b>${escapeHtml(change.time || "시각 미확인")}에 수정</b> — ${escapeHtml(change.to.known)} · ${escapeHtml(change.to.unknown)}</li>`).join("")}</ul></section>
+    <section class="journal-section"><h2>2. 처음과 나중에 검토한 가능성</h2><p><b>처음:</b> ${hypothesisNames(lab.initialHypotheses || [])}</p><p><b>마지막:</b> ${hypothesisNames(lab.hypotheses || [])}</p>${lab.hypothesisNote ? `<p>마지막 판단 메모 — ${escapeHtml(lab.hypothesisNote)}</p>` : ""}<ul class="journal-list">${judgmentTrail}</ul></section>
+    <section class="journal-section"><h2>3. 선택한 질문과 확인 과정</h2><div class="journal-timeline">${actual.filter((event) => event.type === "interaction").map(eventLine).join("") || "<p>추가 질문이나 확인 행동을 선택하지 않았습니다.</p>"}</div></section>
     <section class="journal-section"><h2>정보의 출처를 나누어 보기</h2><div class="evidence-grid">${evidenceMarkup}</div></section>
     <section class="journal-section"><h2>아직 확인되지 않은 부분</h2><ul class="journal-list">${unknowns.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul></section>
-    <section class="journal-section"><h2>내가 선택한 대응</h2><div class="journal-timeline">${data.history.filter((event) => event.type === "choice").map(eventLine).join("") || "<p>최종 대응 선택 전 기록이 끝났습니다.</p>"}</div></section>
-    <section class="journal-section"><h2>다른 대응과 관점</h2>${renderRunComparison(data.previousRun, decisions)}${data.history.filter((event) => event.type === "choice" && event.alternatives?.length).map((event) => `<p class="alternative-note"><b>${escapeHtml(event.choice)}</b>를 선택하지 않았다면: ${event.alternatives.map(escapeHtml).join(" / ")}</p>`).join("")}</section>
+    <section class="journal-section"><h2>학생이 원한 지원과 보호 확인</h2><ul class="journal-list"><li>${state.flags["sora-wants-to-speak"] ? "소라는 먼저 자기 이야기를 끝까지 하고 싶다고 말했습니다." : "소라가 원하는 도움을 충분히 직접 확인하지 못했습니다."}</li><li>${state.flags.safetyProtocolUsed ? "불안 진술에 따라 학생 보호 절차와 책임 교직원 협력을 우선했습니다." : state.flags.safetyChecked ? "현재 안전을 확인했습니다. 보호 우려가 새로 드러나면 학교의 지원 절차를 우선해야 합니다." : "현재 안전과 필요한 보호 지원을 확인하지 않았습니다."}</li></ul></section>
+    <section class="journal-section"><h2>대응 계획과 실제 개입</h2><p>${responseNames(lab.responsePlan || [])}</p>${lab.planNote ? `<p>계획 메모 — ${escapeHtml(lab.planNote)}</p>` : ""}<div class="journal-timeline">${actual.filter((event) => event.type === "plan" || event.type === "choice").map(eventLine).join("") || "<p>대응 계획 또는 개입 기록이 없습니다.</p>"}</div></section>
+    <section class="journal-section"><h2>후속 관찰</h2><div class="journal-timeline">${followups.map(eventLine).join("") || "<p>후속 장면까지 진행하지 않았습니다.</p>"}</div><p>한 번의 대응으로 상황이 모두 해결되었다고 단정하지 않고, 다음 활동에서 참여와 안전을 다시 살펴봅니다.</p></section>
+    <section class="journal-section"><h2>이전 판단과 이번 경로 비교</h2>${questionComparison(data.previousRun)}${data.previousRun ? `<p><b>이전 계획:</b> ${responseNames(data.previousRun.responsePlan || [])}<br><b>이번 계획:</b> ${responseNames(lab.responsePlan || [])}</p>` : ""}${renderRunComparison(data.previousRun, decisions)}</section>
+    <section class="journal-section"><h2>앞으로 이어갈 확인과 지원</h2><ul class="journal-list"><li>확인되지 않은 의도는 열린 질문으로 남깁니다.</li><li>학생이 원하는 참여 방식과 안전을 다음 활동에서 다시 확인합니다.</li><li>필요할 때 관련 교직원과 협력하고, 새 정보가 생기면 판단과 계획을 수정합니다.</li></ul></section>
     <section class="journal-section"><h2>토론과 연수를 위한 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
     <section class="journal-section"><h2>교사 메모</h2><textarea class="reflection-note" data-journal-note placeholder="어떤 정보가 더 필요했는지, 다음에 누구를 만날지 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     ${renderReplayButtons(data)}<div class="fiction-reminder">확인되지 않은 의도나 감정을 사실처럼 제시하지 않습니다. 안전과 권리 보호가 필요한 경우에는 수업 시간과 비교하지 않고 학교의 지원 절차를 우선합니다.</div>
