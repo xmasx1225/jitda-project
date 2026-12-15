@@ -24,7 +24,7 @@ button:disabled { cursor: default; }
 
 /* 시작 화면 */
 .title-screen { display: grid; place-items: center; isolation: isolate; background: #2a3a31; }
-.title-backdrop { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, #17251de8 0%, #17251db8 39%, #17251d2b 100%), linear-gradient(0deg, #17251d9c 0%, transparent 46%), url("/ai-images/classroom-scene.png") center 57% / cover; transform: scale(1.02); animation: slow-arrive 1.2s ease both; }
+.title-backdrop { position: absolute; inset: 0; z-index: -2; background: linear-gradient(90deg, #17251de8 0%, #17251db8 39%, #17251d2b 100%), linear-gradient(0deg, #17251d9c 0%, transparent 46%), url("/ai-images/classroom-scene.webp") center 57% / cover; transform: scale(1.02); animation: slow-arrive 1.2s ease both; }
 .title-noise { position: absolute; inset: 0; pointer-events: none; z-index: -1; opacity: .12; background-image: repeating-linear-gradient(0deg, transparent 0 3px, #d7c491 3px 4px); mix-blend-mode: soft-light; }
 .title-layout { width: min(1160px, calc(100% - 72px)); min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 34px 0 25px; }
 .title-topline { display: flex; align-items: center; justify-content: space-between; color: #e7d8b5; font-size: 12px; letter-spacing: .08em; }
@@ -152,7 +152,7 @@ button:disabled { cursor: default; }
 .chapter-state { color: #8e8b7c; display: block; margin-top: 5px; font-size: 9px; }
 .mode-context { margin-top: 15px; color: #69715d; font-size: 11px; }
 .story-intro { margin-top: 26px; display: grid; grid-template-columns: 1.1fr .9fr; gap: 35px; align-items: center; }
-.story-poster { min-height: 230px; background: linear-gradient(0deg, #1f3027a3, #1f302708), url("/ai-images/classroom-window-side.png") center 52% / cover; position: relative; border: 6px solid #554936; box-shadow: 5px 6px #a89976; overflow: hidden; }
+.story-poster { min-height: 230px; background: linear-gradient(0deg, #1f3027a3, #1f302708), url("/ai-images/classroom-window-side.webp") center 52% / cover; position: relative; border: 6px solid #554936; box-shadow: 5px 6px #a89976; overflow: hidden; }
 .poster-tag { position: absolute; top: 13px; left: 13px; background: #eee1c5; color: #4d513f; padding: 6px 10px; font-size: 10px; }
 .poster-copy { position: absolute; left: 18px; bottom: 16px; color: #fff3d8; text-shadow: 1px 2px #26352b; }
 .poster-copy b { display: block; font: 700 22px "Gowun Batang", serif; }
@@ -257,8 +257,8 @@ button:disabled { cursor: default; }
 .phase-investigate .hotspot.info-checked span small { color: #bdd2a0; }
 .character { --coat: #53795d; position: absolute; left: var(--char-x,50%); bottom: var(--char-bottom,8%); width: clamp(104px, 11vw, 148px); height: clamp(164px, 24vw, 256px); transform: translateX(-50%) scale(var(--char-scale,.8)); transition: left .62s cubic-bezier(.2,.7,.25,1), bottom .62s, transform .42s, filter .35s, opacity .35s; filter: drop-shadow(3px 5px 4px #26352b87); transform-origin: bottom center; }
 .character svg { width: 100%; height: 100%; overflow: visible; shape-rendering: crispEdges; }
-.student-art { position: absolute; inset: 0; display: block; background-color: transparent; background-image: url("/ai-images/student-sprite-sheet-opaque.png"); background-repeat: no-repeat; background-size: 400% 200%; background-position: var(--sprite-position, 0% 0%); image-rendering: pixelated; filter: drop-shadow(2px 4px 2px #2b292255); opacity:1; }
-.teacher-art { position: absolute; inset: 0; display: block; background: url("/ai-images/teacher-sprite-opaque.png") center bottom / contain no-repeat; filter: drop-shadow(3px 5px 2px #2b292255); opacity:1; }
+.student-art { position: absolute; inset: 0; display: block; background-color: transparent; background-image: url("/ai-images/student-sprite-sheet.webp"); background-repeat: no-repeat; background-size: 400% 200%; background-position: var(--sprite-position, 0% 0%); image-rendering: pixelated; filter: drop-shadow(2px 4px 2px #2b292255); opacity:1; }
+.teacher-art { position: absolute; inset: 0; display: block; background: url("/ai-images/teacher-sprite.webp") center bottom / contain no-repeat; filter: drop-shadow(3px 5px 2px #2b292255); opacity:1; }
 .student-art.expression-worried { filter: drop-shadow(2px 4px 2px #2b292255) saturate(.82) brightness(.96); }
 .student-art.expression-thoughtful { filter: drop-shadow(2px 4px 2px #2b292255) saturate(.86) brightness(.98); }
 .student-art.expression-focused { filter: drop-shadow(2px 4px 2px #2b292255) saturate(1.04) brightness(1.01); }
@@ -530,7 +530,7 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
 .game-screen-v06 .explore-character.is-target { filter: drop-shadow(0 0 9px #f3d58a91) drop-shadow(2px 5px 4px #18211c85) brightness(1.07); }
 .game-screen-v06 .foreground-layer { position:absolute; z-index:45; inset:auto 0 0; height:15%; pointer-events:none; background:linear-gradient(0deg,#18231e29,transparent); }
 .game-screen-v06 .conversation-stage { position:absolute; z-index:20; inset:0; pointer-events:none; }
-.game-screen-v06 .portrait-bust { position:absolute; bottom:6%; height:min(78vh,760px); width:auto; aspect-ratio:3/4; max-width:44vw; background-image:url("/ai-images/dialogue-portrait-atlas-opaque.png"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); filter:drop-shadow(0 11px 14px #18211c52); opacity:1; }
+.game-screen-v06 .portrait-bust { position:absolute; bottom:6%; height:min(78vh,760px); width:auto; aspect-ratio:3/4; max-width:44vw; background-image:url("/ai-images/dialogue-portrait-atlas.webp"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); filter:drop-shadow(0 11px 14px #18211c52); opacity:1; }
 .game-screen-v06 .portrait-bust.focus-portrait { left:clamp(90px,16vw,250px); }
 .game-screen-v06 .composition-decision .portrait-bust.focus-portrait { left:clamp(70px,12vw,190px); bottom:7%; height:min(72vh,700px); width:auto; aspect-ratio:3/4; max-width:42vw; }
 .game-screen-v06 .composition-left .portrait-bust.focus-portrait { left:clamp(80px,13vw,210px); }
@@ -557,7 +557,7 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
 .game-screen-v06.view-decision .vn-dialogue { width:min(600px,48vw); bottom:clamp(20px,4vh,40px); }
 .game-screen-v06.view-reaction .vn-dialogue { width:min(660px,55vw); background:linear-gradient(105deg,#453d2cF2,#2c3328e8); border-left-color:#d7a965; }
 .game-screen-v06 .vn-dialogue-face { position:absolute; left:14px; bottom:11px; width:68px; height:91px; aspect-ratio:3/4; border:0; background:transparent; box-shadow:none; overflow:hidden; }
-.game-screen-v06 .vn-dialogue-face .portrait-art { position:absolute; inset:0; background-image:url("/ai-images/dialogue-portrait-atlas-opaque.png"); background-size:400% 200%; background-position:var(--portrait-cell); background-repeat:no-repeat; image-rendering:auto; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { position:absolute; inset:0; background-image:url("/ai-images/dialogue-portrait-atlas.webp"); background-size:400% 200%; background-position:var(--portrait-cell); background-repeat:no-repeat; image-rendering:auto; }
 .game-screen-v06 .vn-dialogue-face.teacher-portrait .portrait-art { background-position:100% 100%; }
 .game-screen-v06 .vn-speaker { display:flex; align-items:baseline; gap:9px; padding:0 0 6px; border-bottom:1px solid #d7c48a5b; }
 .game-screen-v06 .vn-speaker b { color:#f3d58a; font:700 14px "Gowun Batang",serif; }
@@ -575,7 +575,7 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
 .game-screen-v06 .conversation-dialogue { position:absolute; pointer-events:auto; right:clamp(18px,3vw,42px); bottom:clamp(22px,4vh,42px); width:min(500px,40vw); max-height:45vh; overflow:auto; padding:13px 15px; border:2px solid #d5c07e; background:linear-gradient(140deg,#25382ff5,#203129ed); color:#f7efd8; box-shadow:0 8px 25px #111a1380; }
 .game-screen-v06 .conversation-heading { display:flex; align-items:center; gap:9px; border-bottom:1px solid #d3c18a52; padding-bottom:7px; }
   .game-screen-v06 .conversation-heading .dialogue-portrait { width:36px;height:48px;aspect-ratio:3/4;border:0;background:transparent;box-shadow:none; }
-.game-screen-v06 .conversation-heading .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas-opaque.png");background-size:400% 200%;background-position:var(--portrait-cell); }
+.game-screen-v06 .conversation-heading .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas.webp");background-size:400% 200%;background-position:var(--portrait-cell); }
 .game-screen-v06 .conversation-heading b { display:block;color:#f1d58d;font:700 13px "Gowun Batang",serif; }
 .game-screen-v06 .conversation-heading small { display:block;color:#c9c3a7;font-size:8px;margin-top:2px; }
 .game-screen-v06 .close-conversation,.game-screen-v06 .panel-back { margin-left:auto;width:27px;height:27px;border:1px solid #cbb77966;background:transparent;color:#e7d69f; }
@@ -660,7 +660,7 @@ body.missing-bg-closing .scene-background[data-background="closing"], body.missi
   .game-screen-v06 .canvas-footer .keyboard-hint { display:none; }
 }
 @media (prefers-reduced-motion: reduce) { .game-screen-v06 .portrait-bust,.game-screen-v06 .vn-overlay,.game-screen-v06 .decision-overlay { animation:none; } }
-.game-screen-v06 .portrait-art { position:absolute; inset:0; display:block; background-image:url("/ai-images/dialogue-portrait-atlas-opaque.png"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); }
+.game-screen-v06 .portrait-art { position:absolute; inset:0; display:block; background-image:url("/ai-images/dialogue-portrait-atlas.webp"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); }
 .game-screen-v06 .vn-dialogue-face .portrait-art { background-size:400% 200%; }
 .game-screen-v06 .conversation-heading .portrait-art { background-size:400% 200%; }
 .game-screen-v06 .vn-dialogue-face .portrait-art { background-size:400% 200%; }

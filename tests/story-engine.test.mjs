@@ -330,6 +330,16 @@ test("decision lab can end with limited information and replay a recorded checkp
   assert.deepEqual(reopened.state.caseEvidence, []);
 });
 
+test("only configured replay checkpoints are stored as scene snapshots", () => {
+  const state = beginGame("day", STORY.id);
+  assert.deepEqual(Object.keys(state.sceneSnapshots), [STORY.start]);
+  selectChoice(state, "whole-class");
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "lesson.reteach");
+  assert.deepEqual(Object.keys(state.sceneSnapshots), [STORY.start]);
+  assert.deepEqual(state.sceneSnapshots[STORY.start].sceneSnapshots, {});
+});
+
 test("AI verification and authorship design lead to separate follow-up scenes", () => {
   const verified = playPath({
     mode: "rehearsal", scenarioId: "ai-in-classroom",

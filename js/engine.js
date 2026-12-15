@@ -267,7 +267,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
   if (startScene.freeExplore) state.freeRemaining = startScene.minutes || scenario.initialFreeMinutes || 10;
   if (startScene.investigation) state.actionRemaining = startScene.minutes || 8;
   recordHistory(state, { sceneId: scenario.start, scene: startScene.period, type: "scene", speaker: "교실", choice: "하루가 시작됨", result: startScene.text, cost: 0, students: startScene.cast || [] });
-  state.sceneSnapshots[scenario.start] = structuredClone({ ...state, sceneSnapshots: {} });
+  saveSceneSnapshot(state, scenario.start);
   return state;
 }
 
@@ -295,6 +295,11 @@ export function getAvailableInteractions(state) {
 
 function recordHistory(state, item) {
   state.history.push({ id: `event-${state.history.length + 1}`, time: getCurrentTime(state), ...item });
+}
+
+function saveSceneSnapshot(state, sceneId) {
+  if (!getScenario(state).replay?.checkpoints?.includes(sceneId)) return;
+  state.sceneSnapshots[sceneId] = structuredClone({ ...state, sceneSnapshots: {} });
 }
 
 export function enterScene(state, sceneId) {
@@ -339,7 +344,7 @@ export function enterScene(state, sceneId) {
   }
   state.interactionTarget = null;
   recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
-  state.sceneSnapshots[resolvedId] = structuredClone({ ...state, sceneSnapshots: {} });
+  saveSceneSnapshot(state, resolvedId);
   return { ok: true, ended: false };
 }
 

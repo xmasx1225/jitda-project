@@ -16,12 +16,12 @@ function expressionLabel(expression) {
 }
 
 const BACKGROUNDS = {
-  "classroom-main": "/ai-images/classroom-scene.png", morning: "/ai-images/classroom-scene.png",
-  sunny: "/ai-images/classroom-window-side.png", "window-group": "/ai-images/classroom-window-side.png",
-  "rear-group": "/ai-images/classroom-window-side.png", recess: "/ai-images/school-hallway.png", hallway: "/ai-images/school-hallway.png",
-  "classroom-recess": "/ai-images/classroom-scene.png", afternoon: "/ai-images/classroom-window-side.png",
-  presentation: "/ai-images/classroom-scene.png", closing: "/ai-images/classroom-after-school.png",
-  "after-school": "/ai-images/classroom-after-school.png",
+  "classroom-main": "/ai-images/classroom-scene.webp", morning: "/ai-images/classroom-scene.webp",
+  sunny: "/ai-images/classroom-window-side.webp", "window-group": "/ai-images/classroom-window-side.webp",
+  "rear-group": "/ai-images/classroom-window-side.webp", recess: "/ai-images/school-hallway.webp", hallway: "/ai-images/school-hallway.webp",
+  "classroom-recess": "/ai-images/classroom-scene.webp", afternoon: "/ai-images/classroom-window-side.webp",
+  presentation: "/ai-images/classroom-scene.webp", closing: "/ai-images/classroom-after-school.webp",
+  "after-school": "/ai-images/classroom-after-school.webp",
 };
 const PROP_TITLES = { desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" };
 const PROP_NAMES = { desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" };
@@ -38,9 +38,9 @@ function watchImage(path, onFailure) {
   image.onerror = onFailure;
   image.src = path;
 }
-watchImage("/ai-images/student-sprite-sheet.png", () => document.body.classList.add("missing-student-art"));
-watchImage("/ai-images/teacher-sprite.png", () => document.body.classList.add("missing-teacher-art"));
-watchImage("/ai-images/dialogue-portrait-atlas.png", () => document.body.classList.add("missing-dialogue-art"));
+watchImage("/ai-images/student-sprite-sheet.webp", () => document.body.classList.add("missing-student-art"));
+watchImage("/ai-images/teacher-sprite.webp", () => document.body.classList.add("missing-teacher-art"));
+watchImage("/ai-images/dialogue-portrait-atlas.webp", () => document.body.classList.add("missing-dialogue-art"));
 for (const [key, path] of Object.entries(BACKGROUNDS)) {
   watchImage(path, () => document.body.classList.add(`missing-bg-${key}`));
 }
