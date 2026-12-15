@@ -239,6 +239,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     modeName: mode === "day" ? "교사의 하루" : mode === "lab" ? "교실 의사결정 실험실" : mode === "custom" ? "나만의 교실" : "수업 리허설",
     sceneId: scenario.start,
     phase: "choice",
+    uiStage: "conversation",
     elapsedMinutes: 0,
     freeRemaining: 0,
     actionRemaining: 0,
@@ -323,6 +324,7 @@ export function enterScene(state, sceneId) {
   if (target !== null) state.elapsedMinutes = Math.max(state.elapsedMinutes, target - story.startTime);
   state.sceneId = resolvedId;
   state.phase = "choice";
+  state.uiStage = "conversation";
   state.interactionTarget = null;
   state.lastReaction = null;
   if (scene.freeExplore) {
@@ -397,6 +399,7 @@ export function performInteraction(state, actionId) {
   recordHistory(state, { sceneId: scene.id, scene: scene.period, type: "interaction", speaker: action.target === "teacherDesk" ? "교사" : "교실", choice: action.label, result: actionText, target: action.target, cost: action.cost, students: Object.keys(action.effect?.students || {}), infoType: action.infoType || null });
   const left = scene.investigation ? state.actionRemaining : state.freeRemaining;
   const leftLabel = scene.investigation ? "확인 행동" : "쉬는 시간";
+  state.interactionResult = true;
   state.lastReaction = { focus: action.target, mood: "warm", text: actionText, thought: `${action.cost}분 사용 · ${leftLabel} ${left}분 남음` };
   state.interactionTarget = action.target;
   return { ok: true, action };
@@ -435,6 +438,7 @@ export function selectHotspot(state, target) {
   if (!scene?.freeExplore && !scene?.investigation) return { ok: false };
   const available = getAvailableInteractions(state).filter((action) => action.target === target);
   state.interactionTarget = target;
+  state.interactionResult = false;
   if (!available.length) {
     const left = scene.investigation ? state.actionRemaining : state.freeRemaining;
     state.lastReaction = { focus: target, mood: "thoughtful", text: "지금은 이곳에서 확인할 내용이 없어요. 주변의 다른 정보도 살펴볼 수 있습니다.", thought: `남은 시간 ${left}분` };
@@ -443,6 +447,15 @@ export function selectHotspot(state, target) {
     state.lastReaction = { focus: target, mood: "thoughtful", text: "어떤 내용을 확인할지 골라주세요.", thought: `남은 시간 ${left}분` };
   }
   return { ok: true, actions: available };
+}
+
+export function returnToExplore(state) {
+  const scene = getScene(state);
+  if (!scene?.freeExplore && !scene?.investigation) return false;
+  state.interactionTarget = null;
+  state.interactionResult = false;
+  state.lastReaction = null;
+  return true;
 }
 
 export function isSceneReachable(state, sceneId) {

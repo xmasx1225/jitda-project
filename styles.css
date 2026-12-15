@@ -483,6 +483,198 @@ button:disabled { cursor: default; }
   .journal-screen { padding: 14px 10px 30px; }.journal { padding: 26px 21px 24px 34px; box-shadow: 4px 5px #b9aa8d; }.journal::before { left: 20px; }.journal-actions { flex-direction: column; }.journal-actions button { width: 100%; }.journal-students { grid-template-columns: 1fr; }.game-foot .key-help { display: none; }
   .evidence-grid, .run-compare { grid-template-columns: 1fr; }.run-compare small { grid-column: 1; }
 }
+
+/* V0.6: 게임 캔버스와 화면 타입별 레이어 */
+.game-screen-v06 { display:block;position:relative;width:100%;height:100svh;height:100dvh;min-height:540px;padding:0;overflow:hidden;background:#19271f;isolation:isolate; }
+.game-screen-v06 .game-canvas { position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#57644d; }
+.game-screen-v06 .game-canvas.scene-enter { animation:v06-scene-fade .32s ease-out both; }
+.game-screen-v06 .scene-background { position:absolute;inset:0;z-index:-2;background-image:linear-gradient(180deg,#15201928 0%,transparent 22%,transparent 64%,#16211b58 100%),var(--scene-image);background-size:cover;background-position:center center;transition:filter .48s ease,transform .65s ease,background-position .65s ease; }
+.game-screen-v06 .scene-vignette { position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(180deg,#1520197a 0%,transparent 19%,transparent 66%,#17231d65 100%); }
+.game-screen-v06 .scene-light { position:absolute;z-index:1;top:7%;right:6%;width:36%;height:44%;background:radial-gradient(ellipse,#ffe2a52f,transparent 72%);filter:blur(14px);pointer-events:none; }
+.game-screen-v06.view-conversation .scene-background { filter:saturate(.82) brightness(.71);transform:scale(1.035); }
+.game-screen-v06.view-conversation .scene-vignette { background:radial-gradient(ellipse 55% 74% at var(--focus-x) 55%,transparent 18%,#111a166d 100%); }
+.game-screen-v06.view-decision .scene-background { filter:saturate(.79) brightness(.63);transform:scale(1.025); }
+.game-screen-v06.view-reaction .scene-background { filter:saturate(.76) brightness(.6);transform:scale(1.035); }
+.game-screen-v06.view-decision .focus-wash,.game-screen-v06.view-reaction .focus-wash,.game-screen-v06.view-conversation.focus-selected .focus-wash { position:absolute;z-index:2;inset:0;opacity:1;pointer-events:none;background:radial-gradient(ellipse 47% 75% at var(--focus-x) 50%,transparent 12%,#14201828 72%,#1420185f 100%);transition:opacity .35s; }
+.game-screen-v06 .immersive-hud { position:absolute;z-index:100;top:0;left:0;right:0;height:59px;display:grid;grid-template-columns:minmax(210px,1fr) auto minmax(150px,1fr);align-items:center;gap:12px;padding:6px clamp(14px,2.1vw,34px);background:linear-gradient(180deg,#18271ff1 0%,#18271fbc 76%,transparent 100%);color:#f7eed8;pointer-events:none; }
+.game-screen-v06 .immersive-hud > * { pointer-events:auto; }
+.game-screen-v06 .hud-story { min-width:0;display:grid;gap:2px; }
+.game-screen-v06 .hud-story small { overflow:hidden;color:#d5c493;font-size:8px;letter-spacing:.07em;text-overflow:ellipsis;white-space:nowrap; }
+.game-screen-v06 .hud-story b { overflow:hidden;color:#fff0d1;font:700 12px "Gowun Batang",serif;text-overflow:ellipsis;white-space:nowrap; }
+.game-screen-v06 .hud-live { display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 11px;min-height:34px;border:1px solid #dfcf9848;background:#1c2e25c9;box-shadow:inset 0 0 0 1px #fff4d50b; }
+.game-screen-v06 .hud-live>i { width:1px;height:18px;background:#dac8934a; }
+.game-screen-v06 .hud-live-item { display:flex;align-items:center;gap:6px;white-space:nowrap; }
+.game-screen-v06 .hud-live-item small { color:#cabd95;font-size:8px; }
+.game-screen-v06 .hud-live-item b { color:#fff1d1;font-size:10px;font-variant-numeric:tabular-nums; }
+.game-screen-v06 .hud-live-item.hud-time b { color:#f1d58d; }
+.game-screen-v06 .hud-menu { justify-self:end;display:flex;gap:5px; }
+.game-screen-v06 .hud-menu button { width:31px;height:29px;border:1px solid #e0d09b59;background:#24372edb;color:#f3e6c7;font-size:11px; }
+.game-screen-v06 .hud-menu button:hover { background:#4c6249; }
+.game-screen-v06 .scene-caption { position:absolute;z-index:8;top:67px;left:clamp(12px,2vw,30px);padding:5px 8px;border-left:2px solid #e2c578;background:#1f342bbd;color:#fff0d0;font:700 9px "Gowun Batang",serif;pointer-events:none; }
+.game-screen-v06 .scene-caption span { color:#f0d88f; }
+.game-screen-v06 .scene-caption i { color:#bead7d;padding:0 4px;font-style:normal; }
+.game-screen-v06 .game-world { position:absolute;z-index:5;inset:0;overflow:hidden; }
+.game-screen-v06 .spriting-stage { position:absolute;inset:0; }
+.game-screen-v06 .explore-character { position:absolute;left:var(--char-x);bottom:var(--char-bottom);width:clamp(100px,9.8vw,140px);height:clamp(170px,25vh,252px);transform:translateX(-50%) scale(var(--char-scale));transform-origin:50% 100%;filter:drop-shadow(2px 5px 4px #1720199b);transition:filter .2s,transform .27s; }
+.game-screen-v06 .explore-character .student-art { inset:0;background-size:400% 200%; }
+.game-screen-v06 .explore-character::after { content:"";position:absolute;bottom:1%;left:27%;width:46%;height:7px;border-radius:50%;background:#111a16b8;filter:blur(2.4px);transform:scaleX(calc(1 / var(--char-scale))); }
+.game-screen-v06 .explore-character.is-target { filter:drop-shadow(0 0 9px #f2d47e9c) drop-shadow(2px 5px 4px #1720199b) brightness(1.08); }
+.game-screen-v06 .foreground-layer { position:absolute;z-index:45;inset:auto 0 0;height:14%;pointer-events:none;background:linear-gradient(0deg,#18251d2b,transparent); }
+.game-screen-v06 .conversation-stage { position:absolute;z-index:25;inset:0;pointer-events:none; }
+.game-screen-v06 .portrait-bust { position:absolute;bottom:4%;width:min(42vw,570px);height:min(78vh,800px);background-image:url("/ai-images/dialogue-portrait-atlas.png");background-repeat:no-repeat;background-size:400% 200%;background-position:var(--portrait-cell);filter:drop-shadow(0 12px 16px #17201962);mask-image:linear-gradient(180deg,#000 0%,#000 75%,transparent 100%);animation:v06-character-enter .36s ease-out both; }
+.game-screen-v06 .portrait-bust.focus-portrait { left:clamp(95px,15vw,235px); }
+.game-screen-v06 .composition-decision .portrait-bust.focus-portrait { left:clamp(60px,9vw,160px);bottom:6%;width:min(39vw,510px);height:min(70vh,730px); }
+.game-screen-v06 .composition-left .portrait-bust.focus-portrait { left:clamp(70px,12vw,190px); }
+.game-screen-v06 .composition-right .portrait-bust.focus-portrait { left:auto;right:clamp(70px,12vw,190px); }
+.game-screen-v06 .composition-center .portrait-bust.focus-portrait { left:50%;transform:translateX(-50%); }
+.game-screen-v06 .portrait-bust.mood-worried { filter:drop-shadow(0 0 15px #a8c1bf7c) saturate(.83); }
+.game-screen-v06 .portrait-bust.mood-bright { filter:drop-shadow(0 0 16px #f1d2878d) saturate(1.08) brightness(1.04); }
+.game-screen-v06 .support-portrait { position:absolute;bottom:6%;width:min(22vw,300px);height:min(46vh,485px);background:url("/ai-images/dialogue-portrait-atlas.png") no-repeat;background-size:400% 200%;background-position:var(--portrait-cell);opacity:.57;filter:brightness(.76) saturate(.72);mask-image:linear-gradient(180deg,#000 0%,#000 70%,transparent 100%); }
+.game-screen-v06 .support-portrait-0 { left:1.5%; }
+.game-screen-v06 .support-portrait-1 { right:1.5%; }
+.game-screen-v06 .teacher-viewpoint { position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 72% 82% at 50% 55%,transparent 44%,#18251d17 100%); }
+.game-screen-v06 .classroom-seat { position:absolute;z-index:18;bottom:21%;width:clamp(145px,17vw,220px);height:clamp(150px,25vh,230px);background:url("/ai-images/dialogue-portrait-atlas.png") no-repeat;background-size:400% 200%;background-position:var(--portrait-cell);opacity:.58;filter:brightness(.82) saturate(.72);mask-image:radial-gradient(ellipse 54% 63% at 50% 43%,#000 43%,transparent 78%); }
+.game-screen-v06 .classroom-seat.seat-0 { left:23%;bottom:20%; }
+.game-screen-v06 .classroom-seat.seat-1 { left:44%;bottom:24%;transform:scale(.9); }
+.game-screen-v06 .classroom-seat.seat-2 { left:65%;bottom:20%; }
+.game-screen-v06 .teacher-observation { z-index:14; }
+.game-screen-v06 .teacher-observation .classroom-actor { filter:drop-shadow(2px 4px 3px #17201986) saturate(.9); }
+.game-screen-v06 .teacher-observation .teacher-viewpoint { z-index:40;inset:auto 0 0;height:9%;background:linear-gradient(0deg,#27332b55,transparent); }
+.game-screen-v06 .teacher-observation .viewpoint-hand { left:47%;bottom:-58%;width:7%;height:90%;opacity:.5;border-width:1px;box-shadow:0 -5px 0 5px #526b5277; }
+.game-screen-v06 .teacher-observation .viewpoint-notes { right:2%;bottom:-48%;width:11%;height:56%;border-width:2px;opacity:.48;box-shadow:0 0 0 2px #3746388a; }
+.game-screen-v06 .classroom-seat { position:absolute;bottom:19%;width:clamp(145px,18vw,235px);height:clamp(170px,28vh,270px);background:url("/ai-images/dialogue-portrait-atlas.png") no-repeat;background-size:400% 200%;background-position:var(--portrait-cell);opacity:.74;filter:brightness(.78) saturate(.77);mask-image:linear-gradient(180deg,#000 0%,#000 68%,transparent 100%); }
+.game-screen-v06 .classroom-seat.seat-0 { left:23%;bottom:19%; }
+.game-screen-v06 .classroom-seat.seat-1 { left:42%;bottom:23%;transform:scale(.9); }
+.game-screen-v06 .classroom-seat.seat-2 { right:22%;bottom:19%; }
+.game-screen-v06 .hotspot { z-index:70; }
+.game-screen-v06 .student-hotspot { width:clamp(70px,9vw,130px);height:clamp(166px,29vh,290px); }
+.game-screen-v06 .decision-overlay { position:absolute;z-index:58;right:clamp(18px,4.5vw,72px);top:51%;transform:translateY(-42%);width:min(390px,34vw);display:grid;gap:9px;animation:choices-arrive .25s ease-out both; }
+.game-screen-v06 .decision-title { color:#fff0cf;text-shadow:0 2px 5px #162019;font:700 13px "Gowun Batang",serif;padding:0 2px 2px; }
+.game-screen-v06 .decision-options { display:grid;gap:8px; }
+.game-screen-v06 .decision-option { width:100%;min-height:56px;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px 10px;border:1px solid #d7c38d;border-left:3px solid #e3c779;background:linear-gradient(100deg,#26392ef2,#25362ce5);color:#fff1d8;text-align:left;box-shadow:0 5px 15px #10181178,inset 0 0 0 1px #fff4d612;font:11px/1.55 "Noto Sans KR",sans-serif;transition:transform .14s,background .14s,border-color .14s; }
+.game-screen-v06 .decision-option:hover,.game-screen-v06 .decision-option:focus-visible { transform:translateX(-4px);border-color:#f4dda0;background:#425744f5; }
+.game-screen-v06 .decision-option:active { transform:translateY(1px); }
+.game-screen-v06 .decision-number { width:21px;height:21px;display:grid;place-items:center;border:1px solid #d1bd83;color:#f2d78c;font:12px Georgia,serif; }
+.game-screen-v06 .decision-option small { color:#e2cd91;white-space:nowrap;font-size:8px; }
+.game-screen-v06 .vn-overlay { position:absolute;z-index:74;inset:0;pointer-events:none; }
+.game-screen-v06 .vn-dialogue { position:absolute;left:clamp(14px,2.2vw,34px);bottom:clamp(20px,4vh,42px);width:min(650px,52vw);min-height:150px;padding:16px 20px 14px 105px;border:2px solid #d1bc7c;border-left:5px solid #d9bd72;background:linear-gradient(105deg,#22342df4,#22342de3 78%,#26382ee8);color:#f8efd9;box-shadow:0 10px 30px #11191385,inset 0 0 0 1px #fff3d621;pointer-events:auto; }
+.game-screen-v06.view-decision .vn-dialogue { width:min(620px,49vw); }
+.game-screen-v06.view-reaction .vn-dialogue { width:min(660px,53vw);background:linear-gradient(105deg,#443b2bf4,#28332be9);border-left-color:#d6a965;animation:v06-dialogue-in .25s ease-out both; }
+.game-screen-v06 .vn-dialogue-face { position:absolute;left:13px;bottom:10px;width:78px;height:91px;border:0;background:transparent;box-shadow:none;overflow:hidden; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas.png");background-repeat:no-repeat;background-size:400% 200%;background-position:var(--portrait-cell); }
+.game-screen-v06 .vn-speaker { display:flex;align-items:baseline;gap:9px;border-bottom:1px solid #d6c48c5b;padding-bottom:6px; }
+.game-screen-v06 .vn-speaker b { color:#f1d58d;font:700 14px "Gowun Batang",serif; }
+.game-screen-v06 .vn-speaker small { color:#d3c8aa;font-size:9px; }
+.game-screen-v06 .vn-line { min-height:43px;margin:8px 0 4px;color:#fff8e8;text-shadow:0 1px 2px #151b16;font:15px/1.68 "Gowun Batang",serif;letter-spacing:-.02em; }
+.game-screen-v06 .vn-whisper { display:block;color:#c7c2a7;font-size:9px;line-height:1.55; }
+.game-screen-v06 .teacher-thought-ribbon { position:absolute;right:13px;bottom:9px;color:#b7bc9d;font-size:8px;letter-spacing:.06em; }
+.game-screen-v06 .vn-next-hint { position:absolute;right:14px;bottom:9px;color:#e4cd8c;font-size:8px; }
+.game-screen-v06 .vn-advance { position:absolute;right:10px;bottom:8px;min-height:32px;padding:0 12px;border:1px solid #d4bd7a;background:#354a3bdd;color:#fff0d0;font:11px "Gowun Batang",serif; }
+.game-screen-v06 .vn-advance:hover { background:#526a4c; }
+.game-screen-v06 .conversation-dialogue { position:absolute;right:clamp(16px,3vw,42px);bottom:clamp(22px,4vh,42px);width:min(500px,42vw);max-height:44vh;overflow:auto;padding:13px 15px;border:2px solid #d5c07e;background:linear-gradient(140deg,#25382ff5,#203129ed);color:#f7efd8;box-shadow:0 8px 25px #111a1380;pointer-events:auto; }
+.game-screen-v06 .conversation-heading { display:flex;align-items:center;gap:9px;border-bottom:1px solid #d3c18a52;padding-bottom:7px; }
+.game-screen-v06 .conversation-heading .dialogue-portrait { position:relative;width:42px;height:45px;flex:none;border:0;background:transparent;box-shadow:none;overflow:hidden; }
+.game-screen-v06 .conversation-heading .portrait-art { position:absolute;inset:0;background-size:400% 200%;background-position:var(--portrait-cell); }
+.game-screen-v06 .conversation-heading b { display:block;color:#f1d58d;font:700 13px "Gowun Batang",serif; }
+.game-screen-v06 .conversation-heading small { display:block;color:#c9c3a7;font-size:8px;margin-top:2px; }
+.game-screen-v06 .conversation-clock { margin-left:auto;color:#efd98f;font-size:9px;white-space:nowrap; }
+.game-screen-v06 .close-conversation { width:27px;height:27px;border:1px solid #cbb77966;background:transparent;color:#e7d69f; }
+.game-screen-v06 .conversation-line { margin:10px 0 7px;color:#fff4dc;font:13px/1.65 "Gowun Batang",serif; }
+.game-screen-v06 .conversation-subline { display:block;color:#c6c2a8;font-size:9px;line-height:1.5; }
+.game-screen-v06 .conversation-actions { display:grid;gap:6px;margin:9px 0; }
+.game-screen-v06 .interaction-choice { width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:8px;text-align:left;min-height:36px;padding:6px 8px;border:1px solid #d4c18b88;background:#f4ecd8;color:#3a4435;font-size:10px; }
+.game-screen-v06 .interaction-choice:hover { background:#e5ead9; }
+.game-screen-v06 .interaction-choice small { color:#89754d;font-size:8px; }
+.game-screen-v06 .interaction-key { display:grid;place-items:center;width:21px;height:21px;border:1px solid #c2ad77;color:#876d3e;font-size:9px; }
+.game-screen-v06 .return-explore-button { min-height:30px;margin-top:8px;border:1px solid #cbb77988;background:#344b3c;color:#f2e5c5;padding:0 10px;font-size:9px; }
+.game-screen-v06 .no-action-copy { color:#d1c9ab;font-size:9px; }
+.game-screen-v06 .explore-dock { position:absolute;z-index:82;left:50%;bottom:clamp(17px,3vh,31px);transform:translateX(-50%);display:flex;align-items:center;gap:16px;max-width:92%;padding:9px 12px 9px 16px;border:1px solid #d7c48a99;background:#203229e8;color:#f0e5c8;box-shadow:0 5px 15px #11181166; }
+.game-screen-v06 .explore-copy { display:grid;gap:2px; }
+.game-screen-v06 .explore-copy b { color:#f1d58d;font:700 11px "Gowun Batang",serif; }
+.game-screen-v06 .explore-copy small { color:#eee5ce;font-size:9px; }
+.game-screen-v06 .explore-clock { color:#ead28e;font-size:9px;white-space:nowrap; }
+.game-screen-v06 .explore-dock .continue-button { min-height:32px;padding:0 12px;font-size:10px;white-space:nowrap; }
+.game-screen-v06 .canvas-footer { position:absolute;z-index:92;right:14px;bottom:6px;display:flex;align-items:center;gap:10px;color:#f4e8c7;text-shadow:0 1px 3px #17231d;font-size:8px;pointer-events:none; }
+.game-screen-v06 .canvas-footer small { color:#d9c895;font-size:8px; }
+.game-screen-v06 .canvas-footer .keyboard-hint { color:#c5bea4; }
+.game-screen-v06 .dialogue-portrait .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas.png");background-repeat:no-repeat;background-size:400% 200%;background-position:var(--portrait-cell); }
+.game-screen-v06 .vn-dialogue-face.teacher-portrait .portrait-art { background-position:100% 100%; }
+.game-screen-v06 .vn-dialogue-face.mood-worried .portrait-art { filter:saturate(.78) brightness(.92); }
+.game-screen-v06 .vn-dialogue-face.mood-bright .portrait-art { filter:saturate(1.08) brightness(1.05); }
+.game-screen-v06 .phase-investigate .vn-dialogue,.game-screen-v06 .phase-investigate .conversation-dialogue { border-color:#bb9861; }
+.game-screen-v06 .phase-reaction .scene-background { filter:saturate(.77) brightness(.63); }
+.game-screen-v06 .phase-decision .scene-background { filter:saturate(.82) brightness(.68); }
+.game-screen-v06 .game-world .foreground-layer { position:absolute;z-index:46;inset:auto 0 0;height:12%;pointer-events:none;background:linear-gradient(0deg,#18251d38,transparent); }
+.game-screen-v06 .game-world .speaker-tag { display:none; }
+.game-screen-v06 .decision-overlay { pointer-events:auto; }
+.game-screen-v06 .decision-option { overflow-wrap:anywhere; }
+.game-screen-v06 .explore-prompt { position:absolute;z-index:80;left:50%;bottom:24px;transform:translateX(-50%);width:min(590px,90vw);display:flex;align-items:center;gap:11px;padding:10px 13px;border:1px solid #d2bf82;background:#203229e8;color:#f4ead1;box-shadow:0 6px 18px #121a14a3; }
+.game-screen-v06 .explore-prompt-label { color:#f1d58d;font:700 11px "Gowun Batang",serif;white-space:nowrap; }
+.game-screen-v06 .explore-prompt-time { color:#ecd38d;font-size:9px;white-space:nowrap; }
+.game-screen-v06 .explore-prompt p { flex:1;margin:0;font-size:9px; }
+.game-screen-v06 .explore-prompt .continue-button { min-height:32px;padding:0 10px;font-size:9px;white-space:nowrap; }
+@keyframes v06-character-enter { from { opacity:0;transform:translateY(14px) scale(.99); } to { opacity:1;transform:translateY(0) scale(1); } }
+@keyframes v06-dialogue-in { from { opacity:0;transform:translateY(10px); } to { opacity:1;transform:translateY(0); } }
+@keyframes v06-scene-fade { from { opacity:.45; } to { opacity:1; } }
+@media (max-width: 900px) {
+  .game-screen-v06 .immersive-hud { grid-template-columns:minmax(150px,1fr) auto minmax(106px,.6fr);gap:6px;padding-inline:12px; }
+  .game-screen-v06 .hud-live { gap:5px;padding-inline:6px; }
+  .game-screen-v06 .decision-overlay { right:12px;width:min(340px,42vw); }
+  .game-screen-v06 .vn-dialogue { left:12px;width:min(570px,58vw); }
+}
+@media (max-width: 650px) {
+  .game-screen-v06 { min-height:540px; }
+  .game-screen-v06 .immersive-hud { height:52px;grid-template-columns:minmax(70px,1fr) auto auto;gap:3px;padding:4px 6px; }
+  .game-screen-v06 .hud-story small { max-width:105px;font-size:7px; }
+  .game-screen-v06 .hud-story b { max-width:105px;font-size:9px; }
+  .game-screen-v06 .hud-live { max-width:52vw;gap:3px;padding:3px 4px;min-height:26px; }
+  .game-screen-v06 .hud-live-item { gap:3px; }
+  .game-screen-v06 .hud-live-item small { font-size:6px; }
+  .game-screen-v06 .hud-live-item b { font-size:7px; }
+  .game-screen-v06 .hud-live > i { height:14px; }
+  .game-screen-v06 .hud-energy .energy-meter i { width:5px;height:7px; }
+  .game-screen-v06 .hud-menu { gap:2px; }
+  .game-screen-v06 .hud-menu button { width:24px;height:24px;font-size:9px; }
+  .game-screen-v06 .scene-caption { top:57px;left:7px;font-size:8px; }
+  .game-screen-v06 .explore-character { width:77px;height:144px; }
+  .game-screen-v06 .student-hotspot { width:62px;height:140px; }
+  .game-screen-v06 .portrait-bust.focus-portrait { left:50%;bottom:25%;transform:translateX(-50%);width:min(88vw,430px);height:50vh; }
+  .game-screen-v06 .composition-decision .portrait-bust.focus-portrait { left:0;bottom:29%;transform:none;width:min(67vw,330px);height:43vh; }
+  .game-screen-v06 .support-portrait { bottom:28%;width:30vw;height:32vh; }
+  .game-screen-v06 .classroom-seat { width:30vw;height:19vh;bottom:26%; }
+  .game-screen-v06 .classroom-seat.seat-0 { left:18%;bottom:26%; }.game-screen-v06 .classroom-seat.seat-1 { left:47%;bottom:30%; }.game-screen-v06 .classroom-seat.seat-2 { left:70%;bottom:26%; }
+  .game-screen-v06 .decision-overlay { right:6px;top:auto;bottom:calc(26vh + 23px);transform:none;width:min(260px,67vw); }
+  .game-screen-v06 .decision-title { font-size:10px; }
+  .game-screen-v06 .decision-option { min-height:43px;grid-template-columns:20px minmax(0,1fr) auto;gap:5px;padding:5px;font-size:8px;line-height:1.35; }
+  .game-screen-v06 .decision-number { width:18px;height:18px;font-size:9px; }
+  .game-screen-v06 .decision-option small { font-size:7px; }
+  .game-screen-v06 .vn-dialogue { left:6px;right:6px;bottom:20px;width:auto!important;min-height:125px;padding:9px 10px 10px 65px; }
+  .game-screen-v06 .vn-dialogue-face { left:5px;bottom:9px;width:51px;height:64px; }
+  .game-screen-v06 .vn-speaker b { font-size:11px; }
+  .game-screen-v06 .vn-speaker small { font-size:7px; }
+  .game-screen-v06 .vn-line { min-height:38px;margin:6px 0 3px;font-size:11px;line-height:1.5; }
+  .game-screen-v06 .vn-whisper { max-height:23px;overflow:auto;font-size:7px; }
+  .game-screen-v06 .vn-advance { right:6px;bottom:6px;min-height:27px;font-size:8px; }
+  .game-screen-v06 .vn-next-hint { right:7px;bottom:5px;font-size:7px; }
+  .game-screen-v06 .conversation-dialogue { left:6px;right:6px;bottom:20px;width:auto;max-height:44vh;padding:8px 9px; }
+  .game-screen-v06 .conversation-line { margin:7px 0 5px;font-size:11px; }
+  .game-screen-v06 .conversation-actions { max-height:115px;overflow:auto; }
+  .game-screen-v06 .interaction-choice { min-height:30px;padding:4px 6px;font-size:8px; }
+  .game-screen-v06 .interaction-key { width:18px;height:18px;font-size:8px; }
+  .game-screen-v06 .explore-dock { left:7px;right:7px;bottom:20px;transform:none;max-width:none;gap:6px;padding:7px 8px; }
+  .game-screen-v06 .explore-copy { min-width:0;flex:1; }
+  .game-screen-v06 .explore-copy b { font-size:9px; }
+  .game-screen-v06 .explore-copy small { font-size:7px; }
+  .game-screen-v06 .explore-clock { font-size:7px; }
+  .game-screen-v06 .explore-dock .continue-button { min-height:28px;padding:0 7px;font-size:8px; }
+  .game-screen-v06 .explore-prompt { left:6px;right:6px;bottom:20px;transform:none;width:auto;flex-wrap:wrap;gap:5px;padding:7px; }
+  .game-screen-v06 .explore-prompt p { min-width:55%;font-size:8px; }
+  .game-screen-v06 .explore-prompt-label { font-size:9px; }
+  .game-screen-v06 .explore-prompt .continue-button { margin-left:auto;min-height:28px;font-size:8px; }
+  .game-screen-v06 .canvas-footer { right:6px;bottom:3px;gap:6px;font-size:7px; }
+  .game-screen-v06 .canvas-footer .keyboard-hint { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { .game-screen-v06 .portrait-bust,.game-screen-v06 .vn-dialogue,.game-screen-v06 .decision-overlay { animation:none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; } }
 @media print { body { background: #fff; }.journal-screen { min-height: 0; padding: 0; background: #fff; }.journal { width: 100%; box-shadow: none; border: 0; }.journal-actions { display: none; } }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -495,3 +687,241 @@ body.missing-bg-classroom-main .scene-background[data-background="classroom-main
 body.missing-bg-sunny .scene-background[data-background="sunny"], body.missing-bg-window-group .scene-background[data-background="window-group"], body.missing-bg-rear-group .scene-background[data-background="rear-group"], body.missing-bg-afternoon .scene-background[data-background="afternoon"] { background-image: linear-gradient(135deg,#eedcae 0 40%,#8c8c62 40% 72%,#6f5236 72%); }
 body.missing-bg-recess .scene-background[data-background="recess"], body.missing-bg-hallway .scene-background[data-background="hallway"] { background-image: linear-gradient(90deg,#87917a 0 23%,#c5ae7e 23% 28%,#e5d7b9 28% 82%,#829074 82%); }
 body.missing-bg-closing .scene-background[data-background="closing"], body.missing-bg-after-school .scene-background[data-background="after-school"] { background-image: linear-gradient(0deg,#483c30 0 22%,#d7b97c 22% 26%,#665c47 26% 70%,#d29d5a 70%); }
+
+/* V0.6 — layered, full-screen story-game canvas */
+.game-screen-v06 { position: fixed; inset: 0; display: block; width: 100%; height: 100svh; height: 100dvh; min-height: 520px; padding: 0; overflow: hidden; isolation: isolate; background: #202c25; }
+.game-screen-v06 .immersive-hud { position: absolute; z-index: 80; inset: 0 0 auto; height: 58px; display: grid; grid-template-columns: minmax(220px,1fr) auto minmax(176px,1fr); align-items: center; gap: 14px; padding: 6px clamp(14px,2.2vw,34px); color: #f4ecd7; background: linear-gradient(180deg,#1a2823eF,#1a2823b8 72%,transparent); pointer-events: none; }
+.game-screen-v06 .immersive-hud > * { pointer-events: auto; }
+.game-screen-v06 .hud-story { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.game-screen-v06 .hud-story small { color: #cbbd92; font-size: 8px; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-screen-v06 .hud-story b { color: #fff0d0; font: 700 13px "Gowun Batang",serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-screen-v06 .hud-live { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 34px; padding: 4px 11px; border: 1px solid #e1d09a46; background: #1d2c25a6; box-shadow: inset 0 0 0 1px #fff5d10b; }
+.game-screen-v06 .hud-live > i { width: 1px; height: 20px; background: #e5d4a648; }
+.game-screen-v06 .hud-live-item { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.game-screen-v06 .hud-live-item small { color: #bfb28b; font-size: 8px; }
+.game-screen-v06 .hud-live-item b { color: #fff0cf; font-size: 10px; font-variant-numeric: tabular-nums; }
+.game-screen-v06 .hud-time b { color: #f0d287; }
+.game-screen-v06 .hud-energy .energy-meter { gap: 2px; }
+.game-screen-v06 .hud-menu { justify-self: end; display: flex; gap: 5px; }
+.game-screen-v06 .hud-menu button { width: 32px; height: 30px; border: 1px solid #e1d09a52; background: #24372ccc; color: #f3e4bf; font-size: 11px; }
+.game-screen-v06 .hud-menu button:hover { background: #536749; }
+.game-screen-v06 .game-canvas { position: absolute; inset: 0; overflow: hidden; background: #56634c; isolation: isolate; --focus-x: 50%; }
+.game-screen-v06 .scene-background { position: absolute; inset: 0; z-index: -3; background-image: linear-gradient(180deg,#17231d12 0%,transparent 18%,transparent 61%,#16221d39 100%),var(--scene-image); background-position: center center; background-size: cover; transition: filter .55s,background-position .7s,opacity .3s; }
+.game-screen-v06 .scene-vignette { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg,#14201972 0%,transparent 20%,transparent 59%,#101a166e 100%); }
+.game-screen-v06 .scene-light { position: absolute; z-index: 0; top: 6%; right: 8%; width: 38%; height: 48%; pointer-events: none; background: radial-gradient(ellipse,#f9d99633 0%,transparent 72%); filter: blur(13px); }
+.game-screen-v06 .focus-wash { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: radial-gradient(ellipse 44% 72% at var(--focus-x) 57%,transparent 10%,#111c183f 78%,#111c1875 100%); opacity: 0; transition: opacity .35s; }
+.game-screen-v06.view-reaction .focus-wash,.game-screen-v06.view-conversation.focus-selected .focus-wash { opacity: .8; }
+.game-screen-v06 .scene-caption { z-index: 8; top: 65px; left: clamp(14px,2.2vw,34px); padding: 5px 9px; font-size: 9px; border-left-width: 2px; background: #20342db0; }
+.game-screen-v06 .scene-window { position: absolute; inset: 0; z-index: 1; border: 0; outline: 0; box-shadow: none; min-height: 0; max-height: none; background: transparent; overflow: hidden; isolation: isolate; }
+.game-screen-v06 .scene-window::after { opacity: .035; background-size: 4px 4px; }
+.game-screen-v06 .scene-window .scene-background { z-index: -2; }
+.game-screen-v06 .game-world { position: absolute; z-index: 3; inset: 0; overflow: hidden; }
+.game-screen-v06 .spriting-stage { position: absolute; inset: 0; }
+.game-screen-v06 .explore-character { position: absolute; left: var(--char-x); bottom: var(--char-bottom); width: clamp(106px,10.5vw,150px); height: clamp(178px,27vh,268px); transform: translateX(-50%) scale(var(--char-scale)); transform-origin: 50% 100%; filter: drop-shadow(2px 5px 4px #18211c85); transition: filter .2s,transform .3s; }
+.game-screen-v06 .explore-character .student-art { inset: 0; background-size: 400% 200%; }
+.game-screen-v06 .explore-character::after { content:""; position:absolute; bottom:1%; left:28%; width:44%; height:7px; border-radius:50%; background:#17211bb3; filter:blur(2.5px); transform:scaleX(calc(1 / var(--char-scale))); }
+.game-screen-v06 .explore-character.is-target { filter: drop-shadow(0 0 9px #f3d58a91) drop-shadow(2px 5px 4px #18211c85) brightness(1.07); }
+.game-screen-v06 .foreground-layer { position:absolute; z-index:45; inset:auto 0 0; height:15%; pointer-events:none; background:linear-gradient(0deg,#18231e29,transparent); }
+.game-screen-v06 .conversation-stage { position:absolute; z-index:20; inset:0; pointer-events:none; }
+.game-screen-v06 .portrait-bust { position:absolute; bottom:6%; width:min(43vw,580px); height:min(78vh,820px); background-image:url("/ai-images/dialogue-portrait-atlas.png"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); filter:drop-shadow(0 11px 14px #18211c52); mask-image:linear-gradient(180deg,#000 0%,#000 76%,transparent 100%); }
+.game-screen-v06 .portrait-bust.focus-portrait { left:clamp(90px,16vw,250px); animation:portrait-enter .38s ease-out both; }
+.game-screen-v06 .composition-decision .portrait-bust.focus-portrait { left:clamp(70px,12vw,190px); bottom:7%; width:min(39vw,510px); height:min(72vh,740px); }
+.game-screen-v06 .composition-left .portrait-bust.focus-portrait { left:clamp(80px,13vw,210px); }
+.game-screen-v06 .composition-right .portrait-bust.focus-portrait { left:auto; right:clamp(80px,13vw,210px); }
+.game-screen-v06 .composition-center .portrait-bust.focus-portrait { left:50%; transform:translateX(-50%); }
+.game-screen-v06 .portrait-bust.mood-worried { filter:drop-shadow(0 0 17px #a9c5c474) saturate(.84); }
+.game-screen-v06 .portrait-bust.mood-bright { filter:drop-shadow(0 0 18px #f3d38588) saturate(1.08) brightness(1.04); }
+.game-screen-v06 .portrait-bust.mood-thoughtful { filter:drop-shadow(0 0 14px #d9d1ae59) saturate(.95); }
+.game-screen-v06 .support-portrait { position:absolute; bottom:7%; width:min(23vw,310px); height:min(47vh,500px); background:url("/ai-images/dialogue-portrait-atlas.png") no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); opacity:.62; filter:brightness(.78) saturate(.76); mask-image:linear-gradient(180deg,#000 0%,#000 72%,transparent 100%); }
+.game-screen-v06 .support-portrait-0 { left:2%; }
+.game-screen-v06 .support-portrait-1 { right:2%; }
+.game-screen-v06 .teacher-viewpoint { position:absolute; z-index:28; inset:auto 0 0; height:24%; pointer-events:none; background:linear-gradient(0deg,#1c2923c9,transparent); }
+.game-screen-v06 .teacher-viewpoint .viewpoint-hand { position:absolute; bottom:-28%; left:39%; width:19%; height:88%; border-radius:45% 45% 12% 12%; background:#c88f6d; border:3px solid #594735; box-shadow:0 -12px 0 12px #536b52; transform:rotate(-8deg); }
+.game-screen-v06 .teacher-viewpoint .viewpoint-notes { position:absolute; bottom:-32%; right:4%; width:23%; height:65%; transform:rotate(-7deg); background:repeating-linear-gradient(0deg,#eee4ca 0 14px,#c7b796 15px 16px); border:4px solid #68563c; box-shadow:0 0 0 5px #374638; }
+.game-screen-v06 .hotspot { z-index:60; }
+.game-screen-v06 .student-hotspot { height:clamp(170px,30vh,300px); width:clamp(70px,9vw,132px); }
+.game-screen-v06 .scene-window .classroom-clock { display:none; }
+.game-screen-v06 .decision-overlay { position:absolute; z-index:55; right:clamp(20px,5vw,82px); top:50%; transform:translateY(-45%); width:min(390px,34vw); display:grid; gap:9px; animation:choices-arrive .28s ease both; }
+.game-screen-v06 .decision-title { color:#fff0cf; font:700 13px "Gowun Batang",serif; text-shadow:0 2px 6px #142018; padding:0 2px 3px; }
+.game-screen-v06 .decision-options { display:grid; gap:8px; }
+.game-screen-v06 .decision-option { width:100%; min-height:54px; display:grid; grid-template-columns:27px minmax(0,1fr) auto; align-items:center; gap:9px; text-align:left; padding:9px 11px; border:1px solid #d8c28c; border-left:3px solid #e2c370; color:#f8eed8; background:linear-gradient(100deg,#26392eeF,#24342ce3); box-shadow:0 4px 11px #11191258,inset 0 0 0 1px #fff2ce17; font:12px/1.55 "Noto Sans KR",sans-serif; transition:transform .16s,background .16s,border-color .16s; }
+.game-screen-v06 .decision-option:hover,.game-screen-v06 .decision-option:focus-visible { transform:translateX(-4px); border-color:#f1dc9b; background:#405744f5; }
+.game-screen-v06 .decision-number { width:22px;height:22px;display:grid;place-items:center;border:1px solid #d4bf88;color:#f0d58b;font:12px Georgia,serif; }
+.game-screen-v06 .decision-option small { color:#ddc989; white-space:nowrap; font-size:9px; }
+.game-screen-v06 .vn-overlay { position:absolute; z-index:70; inset:0; pointer-events:none; }
+.game-screen-v06 .vn-dialogue { position:absolute; pointer-events:auto; left:clamp(16px,2.3vw,36px); bottom:clamp(20px,4vh,40px); width:min(660px,55vw); min-height:150px; padding:17px 21px 15px 104px; border:2px solid #cfb875; border-left:5px solid #d8bd72; color:#f7efd9; background:linear-gradient(105deg,#24352ef2,#24352edb 74%,#25382edf); box-shadow:0 9px 28px #10181182,inset 0 0 0 1px #fff3cb24; }
+.game-screen-v06.view-decision .vn-dialogue { width:min(600px,48vw); bottom:clamp(20px,4vh,40px); }
+.game-screen-v06.view-reaction .vn-dialogue { width:min(660px,55vw); background:linear-gradient(105deg,#453d2cF2,#2c3328e8); border-left-color:#d7a965; }
+.game-screen-v06 .vn-dialogue-face { position:absolute; left:14px; bottom:11px; width:78px; height:91px; border:0; background:transparent; box-shadow:none; overflow:hidden; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { position:absolute; inset:0; background-image:url("/ai-images/dialogue-portrait-atlas.png"); background-size:400% 200%; background-position:var(--portrait-cell); background-repeat:no-repeat; image-rendering:auto; }
+.game-screen-v06 .vn-dialogue-face.teacher-portrait .portrait-art { background-position:100% 100%; }
+.game-screen-v06 .vn-speaker { display:flex; align-items:baseline; gap:9px; padding:0 0 6px; border-bottom:1px solid #d7c48a5b; }
+.game-screen-v06 .vn-speaker b { color:#f3d58a; font:700 14px "Gowun Batang",serif; }
+.game-screen-v06 .vn-speaker small { color:#d1c8a9; font-size:9px; }
+.game-screen-v06 .vn-line { min-height:46px; margin:8px 0 4px; color:#fff8e8; font:15px/1.75 "Gowun Batang",serif; letter-spacing:-.02em; text-shadow:0 1px 2px #151b16; }
+.game-screen-v06 .vn-whisper { display:block; color:#c7c3aa; font-size:9px; line-height:1.55; }
+.game-screen-v06 .teacher-thought-ribbon { position:absolute; right:13px; bottom:10px; color:#b9bd9d; font-size:8px; letter-spacing:.08em; }
+.game-screen-v06 .vn-next-hint { position:absolute; right:14px; bottom:10px; color:#e8d18e; font-size:8px; }
+.game-screen-v06 .vn-advance { position:absolute; right:10px; bottom:9px; min-height:32px; padding:0 12px; border:1px solid #d5bd7b; color:#fff0ce; background:#374b3bdc; font:11px "Gowun Batang",serif; }
+.game-screen-v06 .vn-advance span { color:#e9cd7f; font-size:9px; padding-left:4px; }
+.game-screen-v06 .vn-advance:hover { background:#526949; }
+.game-screen-v06 .vn-overlay.reaction .vn-dialogue { animation:reaction-arrive .32s ease both; }
+.game-screen-v06 .vn-overlay.conversation .vn-dialogue { width:min(610px,50vw); }
+.game-screen-v06 .decision-overlay { z-index:75; }
+.game-screen-v06 .conversation-dialogue { position:absolute; pointer-events:auto; right:clamp(18px,3vw,42px); bottom:clamp(22px,4vh,42px); width:min(500px,40vw); max-height:45vh; overflow:auto; padding:13px 15px; border:2px solid #d5c07e; background:linear-gradient(140deg,#25382ff5,#203129ed); color:#f7efd8; box-shadow:0 8px 25px #111a1380; }
+.game-screen-v06 .conversation-heading { display:flex; align-items:center; gap:9px; border-bottom:1px solid #d3c18a52; padding-bottom:7px; }
+.game-screen-v06 .conversation-heading .dialogue-portrait { width:42px;height:45px;border:0;background:transparent;box-shadow:none; }
+.game-screen-v06 .conversation-heading .portrait-art { position:absolute;inset:0;background-image:url("/ai-images/dialogue-portrait-atlas.png");background-size:400% 200%;background-position:var(--portrait-cell); }
+.game-screen-v06 .conversation-heading b { display:block;color:#f1d58d;font:700 13px "Gowun Batang",serif; }
+.game-screen-v06 .conversation-heading small { display:block;color:#c9c3a7;font-size:8px;margin-top:2px; }
+.game-screen-v06 .close-conversation,.game-screen-v06 .panel-back { margin-left:auto;width:27px;height:27px;border:1px solid #cbb77966;background:transparent;color:#e7d69f; }
+.game-screen-v06 .conversation-line { margin:10px 0 7px;color:#fff4dc;font:13px/1.65 "Gowun Batang",serif; }
+.game-screen-v06 .conversation-subline { color:#c6c2a8;font-size:9px;line-height:1.5; }
+.game-screen-v06 .conversation-actions { display:grid;gap:6px;margin:9px 0; }
+.game-screen-v06 .interaction-choice { width:100%;display:grid;grid-template-columns:24px 1fr auto;align-items:center;gap:8px;text-align:left;min-height:36px;padding:6px 8px;border:1px solid #d4c18b88;background:#f4ecd8;color:#3a4435;font-size:10px; }
+.game-screen-v06 .interaction-choice:hover { background:#e5ead9; }
+.game-screen-v06 .interaction-choice small { color:#89754d;font-size:8px; }
+.game-screen-v06 .interaction-key { display:grid;place-items:center;width:21px;height:21px;border:1px solid #c2ad77;color:#876d3e;font-size:9px; }
+.game-screen-v06 .return-explore-button { min-height:30px;margin-top:8px;border:1px solid #cbb77988;background:#344b3c;color:#f2e5c5;padding:0 10px;font-size:9px; }
+.game-screen-v06 .no-action-copy { color:#d1c9ab;font-size:9px; }
+.game-screen-v06 .explore-dock { position:absolute; z-index:70; left:50%; bottom:clamp(15px,3vh,30px); transform:translateX(-50%); display:flex;align-items:center;gap:16px;max-width:90%;padding:9px 12px 9px 16px;border:1px solid #d7c48a99;background:#203229db;color:#f0e5c8;box-shadow:0 5px 15px #11181166; }
+.game-screen-v06 .explore-dock span { font-size:10px; }
+.game-screen-v06 .explore-dock .continue-button { min-height:32px;padding:0 12px;font-size:10px;white-space:nowrap; }
+.game-screen-v06 .explore-prompt-time { position:absolute;top:-25px;right:0;padding:5px 8px;background:#213329ed;border:1px solid #d3c182;color:#f0d389;font-size:9px; }
+.game-screen-v06 .explore-prompt-label { color:#f3d78f;font:700 12px "Gowun Batang",serif; }
+.game-screen-v06 .explore-prompt p { margin:0;color:#eee5ce;font-size:10px; }
+.game-screen-v06 .explore-prompt { position:absolute;z-index:65;left:50%;bottom:28px;transform:translateX(-50%);width:min(520px,85vw);display:flex;align-items:center;gap:13px;padding:11px 13px;border:1px solid #d7c48a;background:#203229df;color:#f3ead6;box-shadow:0 5px 18px #11181166; }
+.game-screen-v06 .explore-prompt p { flex:1; }
+.game-screen-v06 .explore-prompt .continue-button { min-height:32px;white-space:nowrap;font-size:10px; }
+.game-screen-v06 .canvas-footer { position:absolute;z-index:85;right:14px;bottom:7px;display:flex;align-items:center;gap:12px;color:#f4e8c7;text-shadow:0 1px 3px #17231d;font-size:8px; }
+.game-screen-v06 .canvas-footer small { color:#d9c895;font-size:8px; }
+.game-screen-v06 .canvas-footer .keyboard-hint { color:#c5bea4; }
+.game-screen-v06 .game-world .explore-character { width:clamp(105px,10vw,142px);height:clamp(174px,26vh,255px); }
+.game-screen-v06 .scene-background[data-background="after-school"] { filter:sepia(.32) saturate(.78) brightness(.7); }
+.game-screen-v06 .scene-background[data-background="window-group"] { filter:saturate(1.02) brightness(1.02); }
+.game-screen-v06 .decision-overlay .decision-option { min-height:58px;font-size:11px; }
+.game-screen-v06 .decision-overlay .decision-text { overflow-wrap:anywhere; }
+.game-screen-v06 .interaction-choice { overflow-wrap:anywhere; }
+.game-screen-v06 .hotspot:hover span,.game-screen-v06 .hotspot:focus-visible span { opacity:1; }
+@keyframes portrait-enter { from { opacity:0; transform:translateY(12px) scale(.985); } to { opacity:1; transform:translateY(0) scale(1); } }
+@keyframes vn-arrive { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@keyframes scene-crossfade { from { opacity:.55; } to { opacity:1; } }
+@media (max-width: 900px) {
+  .game-screen-v06 .immersive-hud { grid-template-columns:minmax(120px,1fr) auto minmax(95px,1fr); gap:6px;padding-inline:10px; }
+  .game-screen-v06 .hud-story small { max-width:180px; }
+  .game-screen-v06 .hud-live { gap:5px;padding-inline:6px; }
+  .game-screen-v06 .decision-overlay { right:14px;width:min(350px,42vw); }
+  .game-screen-v06 .vn-dialogue { left:12px;width:min(560px,59vw); }
+}
+@media (max-width: 650px) {
+  .game-screen-v06 { height:100svh;height:100dvh;min-height:560px; }
+  .game-screen-v06 .immersive-hud { height:52px;grid-template-columns:minmax(78px,1fr) auto auto;padding:4px 7px;gap:3px; }
+  .game-screen-v06 .hud-story small { max-width:112px;font-size:7px; }
+  .game-screen-v06 .hud-story b { max-width:112px;font-size:10px; }
+  .game-screen-v06 .hud-live { gap:3px;padding:3px 5px;min-height:27px; }
+  .game-screen-v06 .hud-live-item { gap:3px; }
+  .game-screen-v06 .hud-live-item small { font-size:6px; }
+  .game-screen-v06 .hud-live-item b { font-size:8px; }
+  .game-screen-v06 .hud-live > i { height:15px; }
+  .game-screen-v06 .hud-energy .energy-meter i { width:5px;height:7px; }
+  .game-screen-v06 .hud-menu { gap:2px; }
+  .game-screen-v06 .hud-menu button { width:25px;height:25px;font-size:9px; }
+  .game-screen-v06 .scene-caption { top:56px;left:8px;font-size:8px; }
+  .game-screen-v06 .game-canvas { inset:0; }
+  .game-screen-v06 .game-world .explore-character { width:86px;height:155px; }
+  .game-screen-v06 .student-hotspot { width:66px;height:150px; }
+  .game-screen-v06 .decision-overlay { left:auto;right:7px;top:auto;bottom:calc(25vh + 20px);transform:none;width:min(260px,72vw); }
+  .game-screen-v06 .decision-title { font-size:10px; }
+  .game-screen-v06 .decision-option { min-height:48px;grid-template-columns:22px 1fr auto;gap:5px;padding:6px;font-size:9px; }
+  .game-screen-v06 .decision-number { width:19px;height:19px;font-size:10px; }
+  .game-screen-v06 .decision-option small { font-size:7px; }
+  .game-screen-v06 .portrait-bust.focus-portrait { left:50%;transform:translateX(-50%);bottom:22%;width:min(82vw,400px);height:53vh; }
+  .game-screen-v06 .composition-decision .portrait-bust.focus-portrait { left:5%;transform:none;bottom:26%;width:min(62vw,310px);height:46vh; }
+  .game-screen-v06 .support-portrait { width:30vw;height:35vh;bottom:25%; }
+  .game-screen-v06 .vn-dialogue { left:7px;right:7px;bottom:23px;width:auto!important;min-height:135px;padding:11px 12px 12px 71px; }
+  .game-screen-v06 .vn-dialogue-face { left:7px;bottom:10px;width:56px;height:69px; }
+  .game-screen-v06 .vn-speaker b { font-size:12px; }
+  .game-screen-v06 .vn-speaker small { font-size:7px; }
+  .game-screen-v06 .vn-line { min-height:40px;margin:6px 0 3px;font-size:12px;line-height:1.55; }
+  .game-screen-v06 .vn-whisper { max-height:28px;overflow:auto;font-size:8px; }
+  .game-screen-v06 .vn-advance { right:7px;bottom:7px;min-height:28px;font-size:9px; }
+  .game-screen-v06 .vn-next-hint { right:7px;bottom:6px;font-size:7px; }
+  .game-screen-v06 .conversation-dialogue { left:7px;right:7px;bottom:23px;width:auto;max-height:42vh;padding:9px 10px; }
+  .game-screen-v06 .conversation-line { font-size:11px; }
+  .game-screen-v06 .interaction-choice { min-height:32px;font-size:9px; }
+  .game-screen-v06 .explore-prompt { bottom:24px;width:calc(100% - 16px);gap:7px;padding:8px;flex-wrap:wrap; }
+  .game-screen-v06 .explore-prompt p { min-width:55%;font-size:9px; }
+  .game-screen-v06 .explore-prompt-label { font-size:10px; }
+  .game-screen-v06 .explore-prompt .continue-button { margin-left:auto; }
+  .game-screen-v06 .canvas-footer { right:7px;bottom:3px;font-size:7px;gap:7px; }
+  .game-screen-v06 .canvas-footer .keyboard-hint { display:none; }
+}
+@media (prefers-reduced-motion: reduce) { .game-screen-v06 .portrait-bust,.game-screen-v06 .vn-overlay,.game-screen-v06 .decision-overlay { animation:none; } }
+.game-screen-v06 .portrait-art { position:absolute; inset:0; display:block; background-image:url("/ai-images/dialogue-portrait-atlas.png"); background-repeat:no-repeat; background-size:400% 200%; background-position:var(--portrait-cell); }
+.game-screen-v06 .vn-dialogue-face .portrait-art { background-size:400% 200%; }
+.game-screen-v06 .conversation-heading .portrait-art { background-size:400% 200%; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { background-size:400% 200%; }
+.game-screen-v06 .vn-dialogue-face { border:0; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { image-rendering:auto; }
+.game-screen-v06 .portrait-bust { image-rendering:auto; }
+.game-screen-v06 .portrait-bust .bust-spark { position:absolute;top:18%;right:23%;width:7px;height:7px;background:#f4db96;box-shadow:8px 6px 0 -2px #f4db96;opacity:.8; }
+.game-screen-v06 .mood-worried .bust-spark { background:#b4c8c0;box-shadow:8px 6px 0 -2px #b4c8c0; }
+.game-screen-v06 .mood-thoughtful .bust-spark { opacity:.42; }
+.game-screen-v06 .vn-dialogue-face .portrait-art::after,.game-screen-v06 .conversation-heading .portrait-art::after { content:"";display:none; }
+body.missing-dialogue-art .game-screen-v06 .portrait-art,body.missing-dialogue-art .game-screen-v06 .portrait-bust { background-image:none!important;background-color:transparent; }
+body.missing-dialogue-art .game-screen-v06 .portrait-art::before { content:"";position:absolute;left:23%;top:8%;width:54%;height:51%;border:2px solid #423a30;border-radius:46% 46% 39% 39%;background:var(--fallback-skin,#d9ad88); }
+body.missing-dialogue-art .game-screen-v06 .portrait-art::after { content:"";position:absolute;left:8%;right:8%;bottom:0;height:45%;border:2px solid #423a30;background:var(--fallback-shirt,#688366);clip-path:polygon(27% 0,73% 0,100% 100%,0 100%); }
+body.missing-dialogue-art .game-screen-v06 .portrait-bust { background-image:none!important; }
+body.missing-dialogue-art .game-screen-v06 .portrait-bust::before { content:"";position:absolute;z-index:1;left:29%;top:9%;width:42%;height:41%;border:3px solid #40372c;border-radius:45% 45% 38% 38%;background:var(--fallback-skin,#d9ad88); }
+body.missing-dialogue-art .game-screen-v06 .portrait-bust::after { content:"";position:absolute;left:11%;right:11%;bottom:0;height:50%;border:3px solid #40372c;background:var(--fallback-shirt,#688366);clip-path:polygon(30% 0,70% 0,100% 100%,0 100%); }
+.game-screen-v06 .dialogue-portrait { background:#2c3b31; }
+.game-screen-v06 .vn-dialogue-face { background:transparent; }
+.game-screen-v06 .vn-dialogue-face.teacher-portrait .portrait-art { background-position:100% 100%; }
+.game-screen-v06 .conversation-dialogue .dialogue-portrait { background:transparent; }
+.game-screen-v06 .game-world { z-index:4; }
+.game-screen-v06 .conversation-stage { z-index:28; }
+.game-screen-v06 .portrait-bust { background-color:transparent; }
+.game-screen-v06 .decision-overlay { z-index:58; }
+.game-screen-v06 .vn-overlay { z-index:66; }
+.game-screen-v06 .vn-dialogue { z-index:2; }
+.game-screen-v06 .conversation-dialogue { z-index:2; }
+.game-screen-v06.view-explore .game-canvas { cursor:default; }
+.game-screen-v06.view-explore .game-world { bottom:0; }
+.game-screen-v06.view-conversation .scene-background { filter:saturate(.86) brightness(.73); transform:scale(1.035); }
+.game-screen-v06.view-conversation .scene-vignette { background:radial-gradient(ellipse 54% 75% at var(--focus-x) 53%,transparent 20%,#101a166f 100%); }
+.game-screen-v06.view-decision .scene-background { filter:saturate(.82) brightness(.67); }
+.game-screen-v06.view-reaction .scene-background { filter:saturate(.79) brightness(.65); }
+.game-screen-v06.view-decision .vn-dialogue { width:min(610px,48vw); }
+.game-screen-v06 .conversation-dialogue .conversation-actions { max-height:180px; overflow:auto; overscroll-behavior:contain; padding-right:3px; }
+.game-screen-v06 .conversation-dialogue .conversation-subline { display:block; margin-top:5px; }
+.game-screen-v06 .explore-dock { z-index:72; }
+.game-screen-v06 .scene-background[data-background="hallway"] { background-position:center 55%; }
+.game-screen-v06 .scene-background[data-background="after-school"] { filter:sepia(.3) saturate(.82) brightness(.74); }
+.game-screen-v06 .scene-background[data-background="presentation"] { background-position:center 48%; }
+.game-screen-v06 .scene-background[data-background="window-group"] { background-position:62% 52%; }
+.game-screen-v06 .game-world .foreground-layer { z-index:47; }
+.game-screen-v06 .speaker-tag { display:none; }
+.game-screen-v06 .decision-overlay { pointer-events:auto; }
+.game-screen-v06 .decision-option { overflow-wrap:anywhere; }
+.game-screen-v06 .vn-dialogue-face .portrait-art { image-rendering:auto; }
+.game-screen-v06 .conversation-heading .dialogue-portrait { flex:none; overflow:hidden; }
+.game-screen-v06 .conversation-heading .dialogue-portrait .portrait-art { background-size:400% 200%; }
+.game-screen-v06 .vn-dialogue-face.mood-worried .portrait-art { filter:saturate(.78) brightness(.92); }
+.game-screen-v06 .vn-dialogue-face.mood-bright .portrait-art { filter:saturate(1.08) brightness(1.06); }
+.game-screen-v06 .conversation-dialogue.action-result { border-left-color:#d7a965; background:linear-gradient(140deg,#3b3829f5,#25342deF); }
+.game-screen-v06 .decision-option:active { transform:translateY(1px); }
+.game-screen-v06 button { -webkit-tap-highlight-color:transparent; }
+.game-screen-v06 .explore-dock .continue-button { flex:none; }
+.game-screen-v06 .canvas-footer { pointer-events:none; }
+.game-screen-v06 .canvas-footer button { pointer-events:auto; }
+.game-screen-v06 .scene-caption { pointer-events:none; }
+.game-screen-v06 .vn-dialogue[data-dialogue-surface] { cursor:pointer; }
+@media (max-width:650px) {
+  .game-screen-v06 .immersive-hud { grid-template-columns:minmax(75px,1fr) auto auto; }
+  .game-screen-v06 .hud-live { max-width:54vw; overflow:hidden; }
+  .game-screen-v06 .decision-overlay { width:min(260px,66vw); bottom:calc(25vh + 26px); right:6px; }
+  .game-screen-v06 .decision-option { min-height:45px; }
+  .game-screen-v06 .vn-dialogue { bottom:18px; }
+  .game-screen-v06 .conversation-dialogue { bottom:18px; }
+  .game-screen-v06 .portrait-bust.focus-portrait { bottom:25%; }
+}

@@ -8,6 +8,7 @@ import {
   replayAtScene,
   SCENARIOS,
   registerScenario,
+  returnToExplore,
   unregisterCustomScenario,
   selectChoice,
   selectHotspot,
@@ -46,6 +47,7 @@ let customPreviewSaved = false;
 let customPreviewSaveError = false;
 let customBuilderErrors = [];
 let pendingDeleteScenario = null;
+let pendingRenameScenario = null;
 let situationsTouched = false;
 let paused = false;
 let overlayKind = null;
@@ -215,6 +217,7 @@ function saveCustomPreview() {
 }
 
 function loadCustomFormFromConfig(config) {
+  if (customPreview && !customPreviewSaved) unregisterCustomScenario(customPreview.id);
   customForm = {
     schoolLevel: config.schoolLevel || "초등학교",
     grade: config.grade || "5",
@@ -254,6 +257,35 @@ function deleteCustomScenario(scenarioId) {
   overlayKind = null;
   renderCustomVault(app, customLibrary);
   if (!runsSaved || !noteRemoved) app.insertAdjacentHTML("afterbegin", `<p class="save-error">일부 기록이나 메모를 삭제하지 못했습니다. 브라우저 저장 공간을 확인해 주세요.</p>`);
+}
+
+function renameCustomScenario(scenarioId) {
+  const entry = customLibrary.find((item) => item.scenario.id === scenarioId);
+  const input = overlayRoot.querySelector("[data-rename-custom-title]");
+  const title = String(input?.value || "").replace(/[<>]/g, "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 50);
+  if (!entry || !title) {
+    const note = overlayRoot.querySelector(".rename-error");
+    if (note) note.textContent = "제목을 한 글자 이상 입력해 주세요.";
+    else overlayRoot.querySelector(".pause-panel")?.insertAdjacentHTML("beforeend", `<p class="rename-error">제목을 한 글자 이상 입력해 주세요.</p>`);
+    return;
+  }
+  const updatedScenario = { ...entry.scenario, title, customContext: { ...entry.scenario.customContext, title } };
+  const updated = { ...entry, scenario: updatedScenario, config: { ...entry.config, title }, savedAt: new Date().toLocaleDateString("ko-KR") };
+  const nextLibrary = customLibrary.map((item) => item.scenario.id === scenarioId ? updated : item);
+  if (!persistCustomLibrary(nextLibrary)) {
+    overlayRoot.querySelector(".pause-panel")?.insertAdjacentHTML("beforeend", `<p class="rename-error">브라우저 저장 공간을 사용할 수 없어 제목을 바꾸지 못했습니다.</p>`);
+    return;
+  }
+  const registered = registerScenario(updatedScenario);
+  if (!registered.ok) {
+    overlayRoot.querySelector(".pause-panel")?.insertAdjacentHTML("beforeend", `<p class="rename-error">새 제목을 적용하지 못했습니다.</p>`);
+    return;
+  }
+  const runs = getSavedRuns().map((run) => run.scenarioId === scenarioId ? { ...run, scenarioTitle: title } : run);
+  const runSaveOk = saveRuns(runs);
+  clearOverlay();
+  renderCustomVault(app, customLibrary);
+  if (!runSaveOk) app.insertAdjacentHTML("afterbegin", `<p class="save-error">제목은 저장했지만 과거 플레이 기록 제목을 갱신하지 못했습니다.</p>`);
 }
 
 function loadPreferences() {
@@ -397,6 +429,12 @@ function onMainAction(action) {
     case "pause": showPause(); break;
     case "advance": handleAdvance(); playSfx("advance"); break;
     case "skipText": revealDialogueText(); break;
+    case "returnExplore":
+      if (game && returnToExplore(game)) renderCurrentGame();
+      break;
+    case "openDecision":
+      if (game && game.phase === "choice") { revealDialogueText(); game.uiStage = "decision"; renderCurrentGame(); }
+      break;
     case "fullscreen": toggleFullscreen(); break;
     case "replay": resetAndStart(); break;
     case "print": window.print(); break;
@@ -418,6 +456,16 @@ function toggleFullscreen() {
 }
 
 app.addEventListener("click", (event) => {
+  const dialogueSurface = event.target.closest("[data-dialogue-surface]");
+  if (dialogueSurface && !event.target.closest("button") && game) {
+    if (isTypingDialogue()) revealDialogueText();
+    else if (game.phase === "reaction") handleAdvance();
+    else if (game.phase === "choice" && game.uiStage === "conversation" && !getScene(game)?.freeExplore && !getScene(game)?.investigation) {
+      game.uiStage = "decision";
+      renderCurrentGame();
+    }
+    return;
+  }
   const modeButton = event.target.closest("[data-mode]");
   if (modeButton) {
     selectedMode = modeButton.dataset.mode;
@@ -444,6 +492,11 @@ app.addEventListener("click", (event) => {
       pendingDeleteScenario = scenarioId;
       overlayKind = "delete-custom";
       renderCustomDeleteConfirm(overlayRoot, entry.scenario.title);
+    }
+    else if (action === "rename") {
+      pendingRenameScenario = scenarioId;
+      overlayKind = "rename-custom";
+      renderCustomRename(overlayRoot, entry.scenario.title);
     }
     return;
   }
@@ -500,6 +553,8 @@ overlayRoot.addEventListener("click", (event) => {
     case "cancelClearRuns": clearOverlay(); break;
     case "confirmDeleteCustom": if (pendingDeleteScenario) deleteCustomScenario(pendingDeleteScenario); pendingDeleteScenario = null; break;
     case "cancelDeleteCustom": pendingDeleteScenario = null; clearOverlay(); break;
+    case "confirmRenameCustom": if (pendingRenameScenario) renameCustomScenario(pendingRenameScenario); pendingRenameScenario = null; break;
+    case "cancelRenameCustom": pendingRenameScenario = null; clearOverlay(); break;
   }
 });
 
@@ -515,6 +570,7 @@ app.addEventListener("input", (event) => {
 
 app.addEventListener("change", (event) => {
   if (!event.target.matches('[name="situations"]')) return;
+  situationsTouched = true;
   const selected = [...app.querySelectorAll('[name="situations"]:checked')];
   if (selected.length > 2) {
     event.target.checked = false;
@@ -543,11 +599,41 @@ document.addEventListener("keydown", (event) => {
   if (paused || overlayKind) return;
   if (event.key === "Escape" && game) { showPause(); return; }
   if (!game || game.ended) return;
-  if (game.phase === "choice" && !game.lastReaction && ["1", "2", "3"].includes(event.key)) {
-    const scene = document.querySelectorAll("[data-choice]")[Number(event.key) - 1];
-    if (scene) selectChoice(game, scene.dataset.choice);
+  const currentScene = getScene(game);
+  if ((currentScene?.freeExplore || currentScene?.investigation) && game.interactionTarget && !game.interactionResult && ["1", "2", "3", "4"].includes(event.key)) {
+    const action = document.querySelectorAll("[data-interaction]")[Number(event.key) - 1];
+    if (action) { performInteraction(game, action.dataset.interaction); renderCurrentGame(); }
+    return;
+  }
+  if ((currentScene?.freeExplore || currentScene?.investigation) && game.interactionTarget && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
+    if (game.interactionResult) returnToExplore(game);
+    else {
+      const action = document.querySelector("[data-interaction]");
+      if (action) performInteraction(game, action.dataset.interaction);
+      else returnToExplore(game);
+    }
     renderCurrentGame();
-  } else if (game.phase === "reaction" && event.key === "Enter") {
+    return;
+  }
+  if ((currentScene?.freeExplore || currentScene?.investigation) && (event.key === "Enter" || event.key === " ") && !game.interactionTarget) {
+    event.preventDefault();
+    handleAdvance();
+    return;
+  }
+  if (game.phase === "choice" && game.uiStage === "conversation" && (event.key === "Enter" || event.key === " ") && !currentScene?.freeExplore && !currentScene?.investigation) {
+    event.preventDefault();
+    if (isTypingDialogue()) revealDialogueText();
+    else { game.uiStage = "decision"; renderCurrentGame(); }
+  } else if (game.phase === "choice" && !game.lastReaction && game.uiStage === "decision" && ["1", "2", "3", "4"].includes(event.key)) {
+    const scene = document.querySelectorAll("[data-choice]")[Number(event.key) - 1];
+    if (scene) { selectChoice(game, scene.dataset.choice); renderCurrentGame(); }
+    else if (isTypingDialogue()) revealDialogueText();
+  } else if ((event.key === "Enter" || event.key === " ") && game.phase === "choice" && isTypingDialogue()) {
+    event.preventDefault();
+    revealDialogueText();
+  } else if (game.phase === "reaction" && (event.key === "Enter" || event.key === " ")) {
+    event.preventDefault();
     if (isTypingDialogue()) { revealDialogueText(); return; }
     handleAdvance();
   }

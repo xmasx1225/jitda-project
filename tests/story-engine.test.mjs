@@ -17,6 +17,7 @@ import {
 } from "../js/engine.js";
 import { STORY } from "../js/scenarios.js";
 import { generateCustomScenario, validateCustomScenario } from "../js/custom-scenario.js";
+import { STUDENTS } from "../js/students.js";
 
 function playPath({ choices = {}, interactions = [], strategy = null, beforeStart = null, mode = "day", scenarioId = STORY.id }) {
   const state = beginGame(mode, scenarioId);
@@ -444,4 +445,13 @@ test("custom validator rejects cycles and executable-looking object keys", () =>
   const unsafe = structuredClone(generated);
   Object.defineProperty(unsafe, "constructor", { enumerable: true, value: "not executable" });
   assert.ok(validateCustomScenario(unsafe).some((error) => error.includes("데이터 키")));
+});
+
+test("every student has a separate face-atlas cell from the full-body sprite cell", () => {
+  const portraitCells = STUDENTS.map((student) => student.portraitCell);
+  assert.equal(new Set(portraitCells).size, STUDENTS.length);
+  assert.ok(portraitCells.every((cell) => ["0% 0%", "33.33% 0%", "66.67% 0%", "100% 0%", "0% 100%", "33.33% 100%", "66.67% 100%"].includes(cell)));
+  const doyun = STUDENTS.find((student) => student.id === "doyun");
+  assert.equal(doyun.portraitCell, "0% 100%");
+  assert.notEqual(doyun.portraitCell, doyun.spriteCell);
 });
