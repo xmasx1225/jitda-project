@@ -700,5 +700,5 @@ validationErrors = Object.values(validateAllScenarios()).flat();
 if (validationErrors.length) {
   app.innerHTML = `<section class="screen journal-screen"><article class="journal"><h1 class="journal-title">이야기 연결을 확인해 주세요</h1><p>${validationErrors.map((error) => `<br>${error}`).join("")}</p></article></section>`;
 } else {
-  renderSelection(app, "all", selectedScenarioId, getSelectionRuns());
+  renderTitle(app, getSavedRuns(), getSavedNoteCount());
 }
