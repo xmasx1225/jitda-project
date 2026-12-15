@@ -3,6 +3,7 @@ import { STUDENTS } from "./students.js";
 import { getCurrentTime, getAvailableInteractions, getJournalData, getScene, SCENARIOS, getScenario } from "./engine.js";
 import { ACTIVITY_OPTIONS, DEFAULT_CUSTOM_FORM, ISSUE_OPTIONS } from "./custom-scenario.js";
 import { LAB_HYPOTHESES, LAB_PLAN_ACTIONS } from "./lab-case.js";
+import { getDayScheduleView } from "./day-sim.js";
 
 export function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
@@ -98,7 +99,7 @@ export function renderTitle(app, savedRuns = [], savedNotes = 0) {
     <div class="title-topline"><div class="title-mark"><span class="seal"><span>오늘</span></span><span>가상의 교실에서 만나는 하루</span></div><div class="title-top-actions"><button class="sound-toggle" data-action="settings">환경 설정</button><button class="sound-toggle" data-action="guide">게임 안내</button></div></div>
     <div class="title-content"><div class="title-copy"><p class="title-kicker">5학년 2반 · 오늘의 기록</p><h1 class="game-title">오늘도<span class="comma">,</span><br>교실</h1><div class="title-rule">교사의 선택으로 만들어 가는 교실 이야기</div><p class="title-slogan">아이들의 말에 귀 기울이는 하루</p></div>
       <nav class="menu-board" aria-label="게임 메뉴"><button class="menu-choice menu-primary" data-mode="day"><span>새로운 하루 시작<span class="menu-sub">교사의 하루 · 종합 이야기</span></span></button><button class="menu-choice" data-mode="rehearsal"><span>수업 리허설<span class="menu-sub">수업을 설계하고 반응을 미리 경험</span></span></button><button class="menu-choice" data-mode="lab"><span>교실 의사결정 실험실<span class="menu-sub">정보를 살펴보고 교육적 판단</span></span></button><button class="menu-choice" data-action="customBuilder"><span>나만의 교실<span class="menu-sub">규칙·템플릿 기반 시나리오 만들기</span></span></button><button class="menu-choice" data-action="guide"><span>게임 안내<span class="menu-sub">플레이 방법과 교육적 활용</span></span></button><button class="menu-choice menu-history" data-action="clearRuns"><span>저장 기록 ${savedRuns.length}개 · 메모 ${savedNotes}개<span class="menu-sub">이 기기에 저장 · 기록과 메모 지우기</span></span></button></nav>
-    </div><footer class="title-footer"><span class="fiction-note"><span class="pixel-moon">✦</span>등장인물과 이야기는 모두 가상입니다. 결과는 실제 학생을 예측하거나 교사의 전문성을 평가하지 않습니다.</span><span class="title-credits">오늘도, 교실 · Version 1.2<br>기획·개발: 임성탄 · 제작 도구: 짓다(JITDA) · 2026<br>교육적 의사결정과 교사 성찰을 위한 교실 시뮬레이션 프로젝트</span></footer></div></section>`;
+    </div><footer class="title-footer"><span class="fiction-note"><span class="pixel-moon">✦</span>등장인물과 이야기는 모두 가상입니다. 결과는 실제 학생을 예측하거나 교사의 전문성을 평가하지 않습니다.</span><span class="title-credits">오늘도, 교실 · Version 1.3<br>기획·개발: 임성탄 · 제작 도구: 짓다(JITDA) · 2026<br>교육적 의사결정과 교사 성찰을 위한 교실 시뮬레이션 프로젝트</span></footer></div></section>`;
 }
 
 export function renderSelection(app, mode, requestedId = null, savedRuns = []) {
@@ -339,8 +340,15 @@ function renderFreeControls(state, scene) {
   try { firstVisit = !localStorage.getItem(investigating ? "classroom-v04-lab-intro" : "classroom-v03-explore-intro"); } catch { /* 저장소가 없어도 안내와 게임은 계속 표시합니다. */ }
   const firstHint = firstVisit ? `<span class="first-explore-hint">${investigating ? "학생과 주변 공간을 눌러 정보를 확인하세요." : "학생이나 교실 공간을 눌러 행동을 골라보세요."}</span>` : "";
   const timeLeft = investigating ? state.actionRemaining : state.freeRemaining;
-  const timeText = investigating ? `확인 행동 ${timeLeft}분` : `쉬는 시간 ${timeLeft}분`;
-  if (!selected) return `<div class="explore-dock"><span class="explore-copy"><b>${investigating ? "사건을 살펴보는 중" : "교실 탐색"}</b><small>${investigating ? "확인한 사실과 전해 들은 말을 구분하세요." : firstVisit ? "학생과 공간을 눌러 행동을 고르세요." : "학생이나 공간을 살펴볼 수 있습니다."}</small></span><span class="explore-clock">${timeText}</span><button class="continue-button" data-action="advance">${investigating ? "확인 마치기" : "다음 교시"}　▶</button></div>`;
+  const dayBlock = scene.dayBlock;
+  const dayCopy = ({
+    arrival: ["아침 준비", "학생 상태·수업 준비·학년 연락 중 필요한 일을 살펴보세요.", "1교시 과학 시작"],
+    recess: ["쉬는 시간", "학생과의 약속, 다음 수업 준비, 휴식을 선택할 수 있습니다.", "2교시 수학 준비"],
+    lunch: ["점심시간", "학생 지원과 오후 준비, 동료 협력, 교사 휴식이 함께 있습니다.", "오후 활동 시작"],
+    "after-school": ["방과 후", "학생 약속, 가상 문의, 동료 협의, 내일 준비를 살펴보세요.", "퇴근 준비"],
+  })[dayBlock];
+  const timeText = investigating ? `확인 행동 ${timeLeft}분` : dayBlock ? `${scene.period} · ${timeLeft}분 남음` : `쉬는 시간 ${timeLeft}분`;
+  if (!selected) return `<div class="explore-dock"><span class="explore-copy"><b>${investigating ? "사건을 살펴보는 중" : dayCopy?.[0] || "교실 탐색"}</b><small>${investigating ? "확인한 사실과 전해 들은 말을 구분하세요." : dayCopy?.[1] || (firstVisit ? "학생과 공간을 눌러 행동을 고르세요." : "학생이나 공간을 살펴볼 수 있습니다.")}</small></span><span class="explore-clock">${timeText}</span><button class="continue-button" data-action="advance">${investigating ? "확인 마치기" : dayCopy?.[2] || "다음 교시"}　▶</button></div>`;
   const selectedName = studentById(selected)?.name || PROP_NAMES[selected] || "교실";
   const selectedStudent = studentById(selected);
   const dialogueText = state.interactionResult
@@ -409,7 +417,7 @@ export function renderGame(app, state) {
     : `<div class="scene-background ${escapeHtml(displayBackground)}"></div><div class="scene-vignette"></div><div class="scene-light"></div><div class="focus-wash" aria-hidden="true"></div><div class="game-world"><div class="class-desk desk-one"></div><div class="class-desk desk-two"></div><div class="class-desk desk-three"></div><div class="spriting-stage">${studentsMarkup}</div><div class="foreground-layer" aria-hidden="true"></div></div><div class="scene-caption"><span>${escapeHtml(scene.place)}</span></div>${interactions}`;
   app.innerHTML = `<section class="screen game-screen game-screen-v06 view-${type} phase-${scene.investigation ? "investigate" : scene.freeExplore ? "explore" : reacting ? "reaction" : "decision"} ${state.interactionTarget ? "focus-selected" : ""}"><section class="game-canvas scene-enter" aria-label="${escapeHtml(scene.place)} 장면" style="--focus-x:${focusX}%">
       ${stageLayers}${choices}${dialoguePanel}
-       <header class="immersive-hud"><div class="hud-story"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div><div class="hud-live" aria-label="현재 교실 상태"><div class="hud-live-item"><small>시각</small><b>${clock}</b></div><i></i><div class="hud-live-item hud-time"><small>남은 활동</small><b>${remainingTime(state)}</b></div><i></i><div class="hud-live-item hud-energy"><small>기운</small>${energyMarkup(state)}</div></div><div class="hud-menu">${state.labCase ? `<button data-action="labNotebook" aria-label="사건 기록 수첩" title="사건 기록 수첩">▤</button>` : ""}<button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="settings" aria-label="환경 설정">⚙</button><button data-action="fullscreen" aria-label="전체 화면">⛶</button></div></header>
+        <header class="immersive-hud"><div class="hud-story"><small>${escapeHtml(getScenario(state).title)}</small><b>${escapeHtml(scene.period)}</b></div><div class="hud-live" aria-label="현재 교실 상태"><div class="hud-live-item"><small>시각</small><b>${clock}</b></div><i></i><div class="hud-live-item hud-time"><small>남은 활동</small><b>${remainingTime(state)}</b></div><i></i><div class="hud-live-item hud-energy"><small>기운</small>${energyMarkup(state)}</div></div><div class="hud-menu">${state.labCase ? `<button data-action="labNotebook" aria-label="사건 기록 수첩" title="사건 기록 수첩">▤</button>` : ""}${state.dayPlan ? `<button data-action="dayNotebook" aria-label="오늘의 일과 수첩" title="오늘의 일과 수첩">▤</button>` : ""}<button data-action="pause" aria-label="일시정지">Ⅱ</button><button data-action="settings" aria-label="환경 설정">⚙</button><button data-action="fullscreen" aria-label="전체 화면">⛶</button></div></header>
       <footer class="canvas-footer"><span>${escapeHtml(state.modeName)}</span><small>${type === "decision" ? "선택 장면" : type === "reaction" ? "반응 장면" : type === "conversation" ? "대화 장면" : "탐색 장면"}</small><span class="keyboard-hint">${type === "decision" ? "1–4 선택" : "클릭/Enter 진행"}</span></footer>
     </section></section>`;
   const stage = app.querySelector(".scene-background");
@@ -447,11 +455,16 @@ export function renderJournal(app, state) {
   const promises = data.promises.length ? data.promises.map((promise) => `<li><b>${escapeHtml(humanName(promise.studentId))}</b> — ${escapeHtml(promise.label)} <span class="promise-status ${promise.status}">${promiseLabels[promise.status] || "상태 확인 필요"}</span></li>`).join("") : "<li>오늘 기록된 별도 약속은 없습니다.</li>";
   const unresolved = data.unresolved.length ? data.unresolved.map((item) => `<li><b>${escapeHtml(humanName(item.studentId))}</b> — ${escapeHtml(item.text)}</li>`).join("") : "<li>기록된 미해결 상황은 없습니다. 다음 수업에서 새롭게 확인할 내용이 있을 수 있어요.</li>";
   const perspectives = missingIds.length ? `이번 경로에서는 ${missingIds.map(humanName).join(", ")}을(를) 직접 만나지 못했습니다. 이번에 다 살피지 못한 상황이 있었다는 뜻이지, 그 학생의 생각을 추측할 수 있다는 뜻은 아닙니다.` : "여러 학생의 이야기를 들었지만, 직접 말하지 않은 아이에게도 남은 생각이 있을 수 있습니다.";
-  const ending = state.flags.endedWithSoraPlan ? "소라가 정한 참여 방법으로 하루를 마쳤습니다." : state.flags.endedWithDoyunPlan ? "도윤 모둠의 관찰 방법을 다음 수업으로 이어가며 마쳤습니다." : state.flags.endedWithQuestion ? "학생들의 질문을 다음 관찰로 남기며 마쳤습니다." : state.flags.endedWithClassNote ? "남은 질문을 기록하고 수업을 마쳤습니다." : "오늘의 수업을 마치고 내일 이어갈 단서를 남겼습니다.";
+  const ending = data.dayPlan ? "오늘은 여러 일과 속에서 우선순위를 정하고, 남은 일은 다시 이어갈 시점으로 조정했습니다." : state.flags.endedWithSoraPlan ? "소라가 정한 참여 방법으로 하루를 마쳤습니다." : state.flags.endedWithDoyunPlan ? "도윤 모둠의 관찰 방법을 다음 수업으로 이어가며 마쳤습니다." : state.flags.endedWithQuestion ? "학생들의 질문을 다음 관찰로 남기며 마쳤습니다." : state.flags.endedWithClassNote ? "남은 질문을 기록하고 수업을 마쳤습니다." : "오늘의 수업을 마치고 내일 이어갈 단서를 남겼습니다.";
   const dayDecisions = data.history.filter((event) => event.type === "choice").map((event) => ({ choice: event.choice }));
+  const daySchedule = data.dayPlan ? getDayScheduleView({ ...state, currentTime: data.finalTime }) : [];
+  const dayScheduleMarkup = data.dayPlan ? `<section class="journal-section"><h2>오늘의 일과 시간표</h2><ol class="day-journal-schedule">${daySchedule.map((item) => `<li class="${item.status === "진행 중" ? "active" : item.status === "지나감" ? "passed" : ""}"><time>${String(Math.floor(item.at / 60)).padStart(2, "0")}:${String(item.at % 60).padStart(2, "0")}</time><span>${escapeHtml(item.label)}</span><small>${item.status}</small></li>`).join("")}</ol></section>` : "";
+  const dayTaskMarkup = data.dayPlan ? `<section class="journal-section"><h2>하루의 할 일과 약속</h2><div class="day-task-list">${data.dayPlan.tasks.map((task) => `<article class="day-task-card ${task.status}"><div><b>${escapeHtml(task.label)}</b><span>${escapeHtml(task.timing)} · ${task.status === "done" ? "기록됨" : task.status === "deferred" ? "다음 시점으로 조정" : "이어갈 수 있음"}</span></div>${task.note ? `<p>${escapeHtml(task.note)}</p>` : ""}</article>`).join("")}</div><h3>학생과의 약속</h3><ul class="journal-list">${promises}</ul></section><section class="journal-section"><h2>동료와의 협력 및 휴식</h2><ul class="journal-list">${data.dayPlan.colleagueCollaborations.length ? data.dayPlan.colleagueCollaborations.map((item) => `<li>${escapeHtml(item.label)} · ${escapeHtml(item.time)}</li>`).join("") : "<li>이번 플레이에서 별도 협력 기록은 없습니다.</li>"}<li>${data.dayPlan.restTaken ? "하루 중 잠시 쉬는 시간을 가졌습니다." : "휴식 행동을 선택하지 않았습니다. 한 가지 경로의 기록이며 교사의 전문성을 평가하지 않습니다."}</li></ul></section>` : "";
   app.innerHTML = `<section class="screen journal-screen"><article class="journal"><span class="journal-stamp">5학년 2반 · 하루의 기록</span><h1 class="journal-title">${escapeHtml(data.scenario.title)}</h1><div class="journal-date">${escapeHtml(state.modeName)}　·　${escapeHtml(data.finalTime)}에 하루를 마치며</div>
     <p class="journal-opening">${escapeHtml(ending)} 이 기록은 이번 플레이에서 실제로 지나온 장면과 선택을 바탕으로 정리했습니다.</p>
+    ${dayScheduleMarkup}
     <section class="journal-section"><h2>오늘 지나온 시간</h2><div class="journal-timeline">${data.history.map(eventLine).join("")}</div></section>
+    ${dayTaskMarkup}
     <section class="journal-section"><h2>학생과 나눈 이야기</h2><div class="journal-students">${activeStudents || "<p>이번 경로에서 개별 상호작용한 학생은 없습니다.</p>"}</div></section>
     <section class="journal-section"><h2>남아 있는 약속</h2><ul class="journal-list">${promises}</ul></section>
     <section class="journal-section"><h2>아직 해결되지 않은 상황</h2><ul class="journal-list">${unresolved}</ul></section>
@@ -461,6 +474,7 @@ export function renderJournal(app, state) {
     <section class="journal-section"><h2>내가 남기는 성찰 메모</h2><textarea class="reflection-note" data-journal-note placeholder="오늘 선택할 때 중요하게 생각한 점, 다음에 다시 살펴보고 싶은 장면을 적어보세요.">${escapeHtml(state.journalNote || "")}</textarea><small class="note-storage-status">${state.journalNoteSaved === false ? "브라우저 저장을 사용할 수 없어 메모는 현재 화면에만 남아 있습니다." : "메모는 이 시나리오에 연결해 이 브라우저에 저장됩니다."}</small></section>
     <section class="journal-section"><h2>다음에 생각해 볼 질문</h2><ul class="journal-list">${data.scenario.reflection.map((question) => `<li>${escapeHtml(question)}</li>`).join("")}</ul></section>
     ${renderReplayButtons(data)}
+    <section class="journal-section"><h2>내일 이어갈 교육활동</h2><ul class="journal-list"><li>오늘 확인하지 못한 학생의 생각은 내일 다시 물어볼 수 있습니다.</li><li>다음 수업 준비와 학생 지원은 동료와 나누거나 새 시점으로 조정할 수 있습니다.</li><li>하루의 모든 일을 마치는 것이 좋은 교사의 기준은 아닙니다.</li></ul></section>
     <div class="fiction-reminder">이 일지는 가상의 시뮬레이션 기록입니다. 결과는 실제 학생의 반응을 예측하거나 교사의 전문성을 평가하지 않습니다. 점수·등급·순위는 제공하지 않습니다.</div>
     <p class="run-save-status">${escapeHtml(state.runSaveMessage || "플레이 기록 저장 여부는 환경 설정에서 바꿀 수 있습니다.")}</p><div class="journal-actions"><button class="primary" data-action="replay">다른 길로 다시 걷기</button><button data-action="print">일지 인쇄하기</button><button data-action="home">첫 화면으로</button></div></article></section>`;
 }
@@ -586,7 +600,7 @@ export function renderGuide(root) {
     <section class="guide-section"><h3>처음 플레이할 때</h3><ul><li>학생이나 교실 공간을 선택해 상황과 확인 가능한 행동을 살펴보세요.</li><li>교사의 대응을 선택하면 이후 이야기와 학생의 반응이 달라질 수 있습니다.</li><li>행동에 따라 게임 안의 시간이 흐르며, 이전 선택은 뒤이어 일어나는 사건에 영향을 줄 수 있습니다.</li><li>게임이 끝나면 교사 일지에 선택과 생각을 적고, 다른 선택으로 다시 플레이할 수 있습니다.</li></ul></section>
     <section class="guide-section"><h3>교육적 활용</h3><ul><li><b>현직 교사</b> — 수업 설계, 학생 참여, 생활지도 등 일상적인 교실 상황에서 여러 대응 가능성을 살펴보고 교육적 판단을 성찰할 수 있습니다.</li><li><b>예비교사</b> — 가상의 교실 상황을 경험하며 교사의 역할과 의사결정 과정을 살펴볼 수 있습니다.</li><li><b>교원연수·학습공동체</b> — 같은 시나리오를 다르게 플레이하고 선택 이유와 결과를 비교하는 토론 자료로 활용할 수 있습니다.</li></ul><p class="guide-process">개별 플레이 → 선택과 결과 확인 → 교사 일지 작성 → 동료와 토론 → 실제 교육활동 성찰</p></section>
     <section class="guide-section"><h3>이용 및 개인정보</h3><ul><li>학생, 사건, 대화는 모두 가상의 설정입니다. 게임 결과는 실제 학생의 행동이나 수업 효과를 예측하지 않으며, 교사의 전문성을 점수화하거나 평가하지 않습니다.</li><li>실제 학생의 이름, 학급 명단, 상담 기록 등 개인정보를 입력하지 마세요.</li><li>저장한 플레이 기록, 교사 메모, 사용자 제작 시나리오와 환경 설정은 현재 브라우저 내부 저장소(localStorage)에 저장됩니다. 플레이 기록은 환경 설정에 따라 저장할 수 있습니다.</li><li>플레이 기록과 메모는 메뉴의 기록 삭제 기능으로, 사용자 제작 시나리오는 시나리오 보관함에서 삭제할 수 있습니다. 브라우저 데이터 삭제 또는 기기 변경 시 저장 내용이 유지되지 않을 수 있습니다.</li></ul></section>
-     <p class="guide-credit">오늘도, 교실 · Version 1.2<br>기획·개발: 임성탄 · 제작 도구: 짓다(JITDA) · 2026<br>교육적 의사결정과 교사 성찰을 위한 교실 시뮬레이션 프로젝트</p>
+     <p class="guide-credit">오늘도, 교실 · Version 1.3<br>기획·개발: 임성탄 · 제작 도구: 짓다(JITDA) · 2026<br>교육적 의사결정과 교사 성찰을 위한 교실 시뮬레이션 프로젝트</p>
     <div class="pause-buttons"><button data-action="closeOverlay">알겠어요</button></div></div></div>`;
 }
 

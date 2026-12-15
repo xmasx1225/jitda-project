@@ -113,20 +113,86 @@ test("class route can skip individual follow-up and still reach a different endi
 
 test("break actions are time-limited and current time advances with each action", () => {
   const state = beginGame();
+  assert.equal(state.sceneId, "morning.open");
+  assert.equal(performInteraction(state, "morning-materials").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "lesson.opening");
   selectChoice(state, "whole-class");
   continueStory(state);
   selectChoice(state, "give-role-menu");
   continueStory(state);
   assert.equal(state.sceneId, "break.open");
   assert.equal(state.freeRemaining, 10);
-  assert.equal(getCurrentTime(state), "오전 9:30");
+  assert.equal(getCurrentTime(state), "오전 9:50");
   for (const action of ["group-results", "prep-next", "hall-request"]) {
     assert.equal(performInteraction(state, action).ok, true);
   }
   assert.equal(state.freeRemaining, 0);
-  assert.equal(getCurrentTime(state), "오전 9:40");
+  assert.equal(getCurrentTime(state), "오전 10:00");
   assert.equal(getAvailableInteractions(state).length, 0);
   assert.equal(continueStory(state).ok, true);
+});
+
+test("day starts with timed morning preparation and a checked science supply changes the lesson route", () => {
+  const state = beginGame("day");
+  assert.equal(state.sceneId, "morning.open");
+  assert.equal(getCurrentTime(state), "오전 8:40");
+  assert.ok(state.dayPlan);
+  assert.equal(performInteraction(state, "morning-materials").ok, true);
+  assert.equal(state.flags.materialsReady, true);
+  assert.equal(state.dayPlan.tasks.find((task) => task.id === "science-materials").status, "done");
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "lesson.opening");
+  assert.equal(getCurrentTime(state), "오전 9:10");
+  assert.equal(selectChoice(state, "support-group").ok, true);
+  assert.equal(continueStory(state).ok, true);
+  assert.equal(state.sceneId, "lesson.doyun-ready");
+  assert.ok(!getScene(state).text.includes("종이가 한 장 모자란다"));
+});
+
+test("day carries science, math, lunch choices, appointments, and rest into a reflective 4:30 wrap", () => {
+  const state = beginGame("day");
+  performInteraction(state, "morning-materials");
+  performInteraction(state, "morning-grade-message");
+  continueStory(state);
+  selectChoice(state, "support-group");
+  continueStory(state);
+  selectChoice(state, "ready-peer-method");
+  continueStory(state);
+  selectChoice(state, "three-way-compare");
+  continueStory(state);
+  selectChoice(state, "close-doyun");
+  continueStory(state);
+  assert.equal(state.sceneId, "math.open");
+  assert.equal(getCurrentTime(state), "오전 10:50");
+  selectChoice(state, "math-check-in");
+  continueStory(state);
+  assert.equal(state.sceneId, "math.check-in");
+  selectChoice(state, "math-one-sixth");
+  continueStory(state);
+  assert.equal(state.sceneId, "lunch.open");
+  assert.equal(performInteraction(state, "lunch-doyun").ok, true);
+  assert.equal(performInteraction(state, "lunch-colleague").ok, true);
+  assert.equal(performInteraction(state, "lunch-rest").ok, true);
+  assert.equal(state.dayPlan.restTaken, true);
+  continueStory(state);
+  assert.equal(state.sceneId, "afternoon.open");
+  selectChoice(state, "afternoon-shared-plan");
+  continueStory(state);
+  selectChoice(state, "afternoon-check-voices");
+  continueStory(state);
+  assert.equal(state.sceneId, "afterschool.open");
+  assert.equal(performInteraction(state, "after-doyun-followup").ok, true);
+  assert.equal(state.promises.find((promise) => promise.id === "promise-doyun-afternoon").status, "kept");
+  assert.equal(performInteraction(state, "after-tomorrow-prep").ok, true);
+  continueStory(state);
+  assert.equal(state.sceneId, "day.wrap");
+  assert.equal(getCurrentTime(state), "오후 4:30");
+  selectChoice(state, "finish-day");
+  assert.equal(continueStory(state).ended, true);
+  assert.ok(state.dayPlan.colleagueCollaborations.length >= 1);
+  assert.equal(state.dayPlan.tasks.find((task) => task.id === "tomorrow-prep").status, "done");
+  assert.ok(getScene(state) === null);
 });
 
 test("doyun promise can be explicitly rescheduled and reset starts with clean state", () => {
@@ -151,9 +217,10 @@ test("doyun promise can be explicitly rescheduled and reset starts with clean st
 
 test("an unknown choice is rejected without changing the active scene", () => {
   const state = beginGame();
+  enterScene(state, "lesson.opening");
   const before = state.elapsedMinutes;
   assert.equal(selectChoice(state, "not-a-real-choice").ok, false);
-  assert.equal(state.sceneId, STORY.start);
+  assert.equal(state.sceneId, "lesson.opening");
   assert.equal(state.elapsedMinutes, before);
 });
 
@@ -178,14 +245,16 @@ test("a missing scene falls back to the configured safe ending instead of ending
 
 test("a choice with no valid route does not consume time or apply effects", () => {
   const state = beginGame("day");
-  const choice = STORY.scenes[STORY.start].choices[0];
+  enterScene(state, "lesson.opening");
+  const elapsedBefore = state.elapsedMinutes;
+  const choice = STORY.scenes["lesson.opening"].choices[0];
   const originalNext = choice.next;
   try {
     choice.next = "missing-next-scene";
     const result = selectChoice(state, choice.id);
     assert.equal(result.ok, false);
-    assert.equal(state.sceneId, STORY.start);
-    assert.equal(state.elapsedMinutes, 0);
+    assert.equal(state.sceneId, "lesson.opening");
+    assert.equal(state.elapsedMinutes, elapsedBefore);
     assert.equal(state.flags.reteach, undefined);
   } finally {
     choice.next = originalNext;
@@ -430,11 +499,12 @@ test("decision lab can end with limited information and replay a recorded checkp
 test("only configured replay checkpoints are stored as scene snapshots", () => {
   const state = beginGame("day", STORY.id);
   assert.deepEqual(Object.keys(state.sceneSnapshots), [STORY.start]);
+  enterScene(state, "lesson.opening");
   selectChoice(state, "whole-class");
   assert.equal(continueStory(state).ok, true);
   assert.equal(state.sceneId, "lesson.reteach");
-  assert.deepEqual(Object.keys(state.sceneSnapshots), [STORY.start]);
-  assert.deepEqual(state.sceneSnapshots[STORY.start].sceneSnapshots, {});
+  assert.deepEqual(Object.keys(state.sceneSnapshots), [STORY.start, "lesson.opening"]);
+  assert.deepEqual(state.sceneSnapshots["lesson.opening"].sceneSnapshots, {});
 });
 
 test("AI verification and authorship design lead to separate follow-up scenes", () => {

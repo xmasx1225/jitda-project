@@ -250,6 +250,31 @@ button:disabled { cursor: default; }
 .lab-compare-grid b { font:700 10px "Gowun Batang",serif; }
 .lab-compare-grid p,.lab-compare-grid small { color:#6e705f;font-size:9px;line-height:1.7; }
 .lab-compare-grid small { grid-column:1/-1; }
+.day-notebook-veil { z-index:90; }
+.day-notebook-panel { width:min(740px,100%);max-height:min(88svh,900px);display:flex;flex-direction:column;overflow:hidden;background:#e8dfc9;border:5px solid #554936;box-shadow:7px 8px #121b16;color:#30372f; }
+.day-notebook-heading { display:flex;align-items:center;justify-content:space-between;padding:18px 22px 13px;border-bottom:1px solid #c5b899; }
+.day-notebook-heading span { color:#8a7955;font-size:9px;letter-spacing:.1em; }
+.day-notebook-heading h2 { margin:4px 0 0;font:700 23px "Gowun Batang",serif; }
+.day-notebook-body { overflow:auto;padding:15px 22px; }
+.day-notebook-section { margin-top:16px;padding-top:12px;border-top:1px solid #c5b899; }
+.day-notebook-section h3 { margin:0 0 9px;color:#53684c;font:700 14px "Gowun Batang",serif; }
+.day-schedule-list,.day-journal-schedule { list-style:none;padding:0;margin:0;display:grid;gap:4px; }
+.day-schedule-list li,.day-journal-schedule li { display:grid;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:9px;padding:7px 9px;background:#f3ecdc;color:#5e6252;font-size:9px; }
+.day-schedule-list li.active,.day-journal-schedule li.active { border-left:3px solid #718763;background:#fbf6e9;color:#43543d;font-weight:700; }
+.day-schedule-list li.passed,.day-journal-schedule li.passed { color:#89836e; }
+.day-schedule-list time,.day-journal-schedule time { color:#907b50;font-variant-numeric:tabular-nums; }
+.day-schedule-list small,.day-journal-schedule small { color:#8c805e;font-size:8px; }
+.day-task-list { display:grid;gap:6px; }
+.day-task-card { padding:9px 11px;background:#f4eddd;border-left:3px solid #b49b65;color:#555d4a; }
+.day-task-card.done { border-left-color:#788c6b; }
+.day-task-card.deferred { border-left-color:#9d8967; }
+.day-task-card > div { display:flex;justify-content:space-between;align-items:baseline;gap:8px; }
+.day-task-card b { font:700 10px "Gowun Batang",serif; }
+.day-task-card span { color:#897f66;font-size:8px;white-space:nowrap; }
+.day-task-card p { margin:5px 0 0;color:#6d6b5b;font-size:9px;line-height:1.6; }
+.day-empty-note { padding:12px;background:#f2ead8;color:#77715f;font-size:9px;line-height:1.7; }
+.day-notebook-footer { display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 18px;border-top:1px solid #c5b899;color:#827960;font-size:8px; }
+.day-notebook-footer button { min-height:32px;padding:0 10px;border:1px solid #9c916f;background:#f5eedf;color:#4d5c47;font-size:9px; }
 
 /* 플레이 화면 */
 .game-screen { height: 100svh; height: 100dvh; min-height: 500px; overflow: hidden; background: #202f28; display: flex; flex-direction: column; gap: 3px; padding: 4px clamp(12px, 2vw, 28px) 3px; }
@@ -826,4 +851,14 @@ body.missing-dialogue-art .game-screen-v06 .portrait-bust::after { content:"";po
 }
 @media (max-width:650px) {
   .game-screen-v06.phase-investigate.view-conversation .conversation-dialogue { max-height:68vh; }
+}
+@media (max-width:650px) {
+  .day-notebook-panel { max-height:94svh;border-width:3px; }
+  .day-notebook-heading { padding:14px 14px 10px; }
+  .day-notebook-heading h2 { font-size:20px; }
+  .day-notebook-body { padding:12px; }
+  .day-schedule-list li,.day-journal-schedule li { grid-template-columns:43px minmax(0,1fr) auto;gap:5px;padding:7px 5px;font-size:8px; }
+  .day-task-card > div { align-items:flex-start;flex-direction:column;gap:3px; }
+  .day-notebook-footer { padding:8px 10px;font-size:7px; }
+  .day-notebook-footer button { flex:none; }
 }

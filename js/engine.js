@@ -2,6 +2,7 @@ import { makeStudentStates } from "./students.js";
 import { STORY } from "./scenarios.js";
 import { EXTRA_SCENARIOS } from "./scenarios-extra.js";
 import { createLabCaseState } from "./lab-case.js";
+import { createDayPlan, updateDayTask } from "./day-sim.js";
 
 export const SCENARIOS = [STORY, ...EXTRA_SCENARIOS];
 export const SCENARIO_BY_ID = Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenario]));
@@ -60,6 +61,11 @@ function applyEffect(state, effect = {}) {
     applyStudentPatch(student, safePatch);
   }
   Object.assign(state.flags, effect.flags || {});
+  for (const task of effect.dayTasks || []) updateDayTask(state, { ...task, time: getCurrentTime(state) });
+  if (effect.dayRest && state.dayPlan) state.dayPlan.restTaken = true;
+  for (const collaboration of effect.dayCollaborations || []) {
+    if (state.dayPlan) state.dayPlan.colleagueCollaborations.push({ ...collaboration, time: getCurrentTime(state) });
+  }
   for (const [studentId, conversation] of Object.entries(effect.conversations || {})) {
     state.students[studentId]?.conversations.push(conversation);
   }
@@ -247,6 +253,7 @@ export function createGame(mode = "day", scenarioId = STORY.id) {
     checkedInfo: [],
     caseEvidence: [],
     labCase: scenario.mode === "lab" ? createLabCaseState(scenario.scenes[scenario.start]?.text, scenario.labProfile || {}) : null,
+    dayPlan: scenario.id === "day-one-classroom" ? createDayPlan() : null,
     journalNote: "",
     runId: `${scenario.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     sceneSnapshots: {},
@@ -330,6 +337,10 @@ export function enterScene(state, sceneId) {
   const target = timeTarget(scene);
   if (target !== null) state.elapsedMinutes = Math.max(state.elapsedMinutes, target - story.startTime);
   state.sceneId = resolvedId;
+  if (state.dayPlan && scene.dayBlock) {
+    state.dayPlan.currentBlock = scene.dayBlock;
+    state.dayPlan.sceneId = resolvedId;
+  }
   state.phase = "choice";
   state.uiStage = "conversation";
   state.interactionTarget = null;
@@ -345,7 +356,7 @@ export function enterScene(state, sceneId) {
     state.actionRemaining = 0;
   }
   state.interactionTarget = null;
-  recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
+  recordHistory(state, { sceneId: resolvedId, scene: scene.period, type: "scene", speaker: scene.speaker === "teacher" ? "교실" : scene.speaker, choice: resolvedId === story.start && state.dayPlan ? "등교해 하루를 시작함" : "장면에 도착", result: scene.textVariants?.find((variant) => conditionMatches(variant.when, state))?.text || scene.text, cost: 0, students: scene.cast || [] });
   saveSceneSnapshot(state, resolvedId);
   return { ok: true, ended: false };
 }
@@ -432,8 +443,10 @@ export function continueStory(state) {
     const story = getScenario(state);
     const route = resolveRoute(scene.exitRoutes || [], state, story);
     if (!route) return { ok: false, reason: "남은 하루로 이어지는 장면을 찾지 못했습니다. 교실에서 다른 곳을 더 살펴볼 수 있어요." };
-    state.flags.breakUsed = true;
-    state.history.push({ id: `event-${state.history.length + 1}`, time: getCurrentTime(state), sceneId: scene.id, scene: scene.period, type: "transition", speaker: "교사", choice: "쉬는 시간을 마치고 2교시로 이동", result: `남은 쉬는 시간 ${state.freeRemaining}분을 다음 수업 준비와 이동에 사용했습니다.`, cost: 0 });
+    if (scene.id === "break.open") state.flags.breakUsed = true;
+    if (scene.dayBlock && state.dayPlan) state.flags[`${scene.dayBlock}Completed`] = true;
+    const blockName = scene.period || "자유 시간";
+    state.history.push({ id: `event-${state.history.length + 1}`, time: getCurrentTime(state), sceneId: scene.id, scene: blockName, type: "transition", speaker: "교사", choice: `${blockName}을 마치고 다음 일과로 이동`, result: `남은 시간 ${state.freeRemaining}분을 다음 일과 준비와 이동에 사용했습니다.`, cost: 0 });
     state.freeRemaining = 0;
     return enterScene(state, route.id);
   }
@@ -499,6 +512,7 @@ export function getJournalData(state) {
     designLog: state.designLog,
     caseEvidence: state.caseEvidence,
     labCase: state.labCase,
+    dayPlan: state.dayPlan,
     checkedInfo: state.checkedInfo,
     snapshots: Object.keys(state.sceneSnapshots || {}),
     previousRun: state.previousRun || null,

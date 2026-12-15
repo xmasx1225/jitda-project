@@ -34,6 +34,7 @@ import {
 } from "./js/ui.js";
 import { DEFAULT_CUSTOM_FORM, generateCustomScenario, ISSUE_OPTIONS, validateCustomScenario } from "./js/custom-scenario.js";
 import { renderLabNotebook, saveInitialAssessment, saveHypotheses, saveResponsePlan } from "./js/lab-case.js";
+import { renderDayNotebook } from "./js/day-sim.js";
 
 const app = document.querySelector("#app");
 const overlayRoot = document.querySelector("#overlayRoot");
@@ -400,6 +401,12 @@ function showLabNotebook(tab = null) {
   renderLabNotebook(overlayRoot, game, game.history);
 }
 
+function showDayNotebook() {
+  if (!game?.dayPlan) return;
+  overlayKind = "day-notebook";
+  renderDayNotebook(overlayRoot, game, getCurrentTime(game));
+}
+
 function showPause() {
   if (!game || game.ended) return;
   revealDialogueText();
@@ -456,6 +463,7 @@ function onMainAction(action) {
     case "clearRuns": confirmClearRuns(); break;
     case "customBuilder": openCustomBuilder(); break;
     case "labNotebook": showLabNotebook(); break;
+    case "dayNotebook": showDayNotebook(); break;
     case "customVault": renderCustomVault(app, customLibrary); break;
     case "generateCustom": generateCustomPreview(); break;
     case "saveCustom": saveCustomPreview(); break;
@@ -552,6 +560,11 @@ app.addEventListener("click", (event) => {
 });
 
 overlayRoot.addEventListener("click", (event) => {
+  const dayAction = event.target.closest("[data-day-action]");
+  if (dayAction) {
+    if (dayAction.dataset.dayAction === "close") { clearOverlay(); if (game) renderCurrentGame(); }
+    return;
+  }
   const notebookTab = event.target.closest("[data-lab-tab]");
   if (notebookTab && game?.labCase) {
     game.labCase.notebookTab = notebookTab.dataset.labTab;
