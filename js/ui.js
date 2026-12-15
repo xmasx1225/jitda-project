@@ -242,11 +242,7 @@ function renderCharacters(scene, state) {
     const anchor = student ? stagePosition(scene, state, student, Math.max(0, scene.cast?.indexOf(student.id) || 0)).x : 11;
     const composition = scene.camera || (mode === "decision" ? "decision" : "conversation");
     if (!student && speakerId === "teacher") {
-      const seats = (scene.cast || []).slice(0, 3).map((id, index) => {
-        const child = studentById(id);
-        return child ? `<span class="classroom-seat seat-${index} mood-${derivedExpression(child, state.students[id])}" style="--portrait-cell:${escapeHtml(child.portraitCell)}" aria-label="${escapeHtml(child.name)}가 자리에 앉아 있음"></span>` : "";
-      }).join("");
-      return `<div class="conversation-stage teacher-observation">${seats}<span class="teacher-viewpoint" aria-hidden="true"></span></div>`;
+      return `<div class="conversation-stage teacher-observation" aria-hidden="true"><span class="teacher-viewpoint"></span></div>`;
     }
     return `<div class="conversation-stage composition-${composition}" style="--speaker-anchor:${anchor}%">${student ? portraitBust(student.id, mood, "focus-portrait") : ""}</div>`;
   }
@@ -289,7 +285,7 @@ function portraitMarkup(studentId, expression = "calm", className = "") {
   const student = studentId === "teacher" ? TEACHER_PORTRAIT : studentById(studentId);
   const propLabels = { desk: "모둠 책상", board: "칠판", teacherDesk: "교탁", door: "교실 문" };
   if (propLabels[studentId]) return `<span class="dialogue-portrait prop-portrait prop-${studentId} ${className}" role="img" aria-label="${propLabels[studentId]}"><i></i></span>`;
-  if (!student) return `<span class="dialogue-portrait teacher-portrait ${className}" role="img" aria-label="선생님 초상화"><span class="portrait-art" style="--portrait-cell:${TEACHER_PORTRAIT.portraitCell};--fallback-skin:#efc9a4;--fallback-shirt:#526d55"></span></span>`;
+  if (!student) return `<span class="dialogue-portrait teacher-portrait ${className}" role="img" aria-label="선생님 초상화"><span class="portrait-art" style="--portrait-cell:${TEACHER_PORTRAIT.portraitCell};--fallback-skin:${TEACHER_PORTRAIT.skin};--fallback-shirt:${TEACHER_PORTRAIT.shirt}"></span></span>`;
   return `<span class="dialogue-portrait portrait-${escapeHtml(expression)} ${className}" role="img" aria-label="${escapeHtml(student.name)} 초상화"><span class="portrait-art" style="--portrait-cell:${escapeHtml(student.portraitCell || "0% 0%")};--fallback-skin:${student.skin};--fallback-shirt:${student.shirt}"></span></span>`;
 }
 
